@@ -1,0 +1,553 @@
+import { JSDOM } from 'jsdom'
+
+import { en, zh, type Translate } from '../src/client/locales'
+import type { StudioHostProps } from '../src/client/studio'
+
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+  url: 'http://localhost/',
+  pretendToBeVisual: true,
+})
+
+const globals = globalThis as typeof globalThis & Record<string, unknown>
+globals.window = dom.window
+globals.document = dom.window.document
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true })
+for (const name of Object.getOwnPropertyNames(dom.window)) {
+  if (name in globalThis) continue
+  const descriptor = Object.getOwnPropertyDescriptor(dom.window, name)
+  if (descriptor !== undefined) Object.defineProperty(globalThis, name, descriptor)
+}
+for (const name of ['Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'AbortSignal', 'AbortController']) {
+  globals[name] = (dom.window as unknown as Record<string, unknown>)[name]
+}
+
+class NoopObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() { return [] }
+}
+
+globals.ResizeObserver = NoopObserver
+globals.IntersectionObserver = NoopObserver
+dom.window.ResizeObserver = NoopObserver as unknown as typeof ResizeObserver
+dom.window.IntersectionObserver = NoopObserver as unknown as typeof IntersectionObserver
+dom.window.matchMedia = ((query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addEventListener() {},
+  removeEventListener() {},
+  addListener() {},
+  removeListener() {},
+  dispatchEvent() { return false },
+})) as typeof dom.window.matchMedia
+globals.matchMedia = dom.window.matchMedia
+dom.window.HTMLCanvasElement.prototype.getContext = (() => null) as typeof dom.window.HTMLCanvasElement.prototype.getContext
+dom.window.Element.prototype.getAnimations = (() => []) as typeof dom.window.Element.prototype.getAnimations
+dom.window.Element.prototype.scrollIntoView = () => {}
+
+const errors: unknown[] = []
+process.on('uncaughtException', (error) => { errors.push(error) })
+process.on('unhandledRejection', (error) => { errors.push(error) })
+const originalError = console.error
+console.error = (...args: unknown[]) => {
+  const message = String(args[0] ?? '')
+  if (!message.includes('WebGL2 is not available') && !message.includes('Liquid glass renderer unavailable')) errors.push(args)
+  originalError(...args)
+}
+
+async function main() {
+  const React = await import('react')
+  const { createRoot } = await import('react-dom/client')
+const { StudioHost, StudioButton, NewSessionButton, StudioSettingsSection } = await import('../src/client/studio')
+const { SlashMenu } = await import('../src/client/slash-menu')
+const { ComposerButtonSkins } = await import('../src/client/composer-button-skins')
+const { ModelMenu } = await import('../src/client/model-menu')
+const { DockGlassCards } = await import('../src/client/dock-glass-cards')
+const { PermissionMenu } = await import('../src/client/permission-menu')
+const { ContextMenuGlass } = await import('../src/client/context-menu-glass')
+const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skins')
+  const { openGlassStudio, getGlassSettings, getGlassStudioOpen } = await import('../src/client/settings')
+
+  const t = ((key: keyof typeof zh, values?: Record<string, string | number>) => {
+    let message: string = zh[key] ?? en[key] ?? key
+    if (values !== undefined) {
+      for (const [name, value] of Object.entries(values)) message = message.replace(`{${name}}`, String(value))
+    }
+    return message
+  }) as Translate
+
+  const props: StudioHostProps = {
+    t,
+    useTheme: (selector) => selector({ preference: 'dark', active: { colorScheme: 'dark' } }),
+    setThemePreference: (id) => { console.write(`theme: ${id}\n`) },
+  }
+
+  console.log('settings', JSON.stringify(getGlassSettings()))
+  openGlassStudio()
+  const root = createRoot(dom.window.document.getElementById('root') as HTMLElement)
+  root.render(React.createElement(StudioHost, props))
+
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  const text = dom.window.document.body.textContent ?? ''
+  console.log('rendered text chars', text.length)
+  console.log('text:', text.slice(0, 1200))
+  console.log('has surface dialog', text.includes('表面'), text.includes('Liquid Glass'))
+  console.log('tabpanels', dom.window.document.querySelectorAll('[role="tabpanel"]').length)
+  console.log('dialog', dom.window.document.querySelectorAll('[role="dialog"]').length)
+  const tabs = [...dom.window.document.querySelectorAll<HTMLElement>('[role="tab"]')]
+  const themeTab = tabs.find((element) => element.textContent?.trim() === '主题')
+  console.log('found theme tab', themeTab !== undefined)
+  themeTab?.click()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const visiblePanel = dom.window.document.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')
+  console.log('theme panel visible', visiblePanel?.textContent?.includes('界面主题') === true)
+
+  const surfaceTab = [...dom.window.document.querySelectorAll<HTMLElement>('[role="tab"]')]
+    .find((element) => element.textContent?.trim() === '表面')
+  surfaceTab?.click()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const options = [...dom.window.document.querySelectorAll<HTMLElement>('[role="radio"]')]
+  const liquid = options.find((element) => element.textContent?.trim() === '清透')
+  console.log('found liquid option', liquid !== undefined, options.length)
+  liquid?.click()
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  console.log('surface after click', getGlassSettings().surface)
+
+  const done = [...dom.window.document.querySelectorAll<HTMLButtonElement>('button')]
+    .find((element) => element.textContent?.trim() === '完成')
+  console.log('found done', done !== undefined)
+  done?.click()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  console.log('studio open after done', getGlassStudioOpen())
+  console.log('errors', errors.length)
+  if (errors.length > 0) {
+    for (const error of errors.slice(0, 5)) console.log('ERR', error)
+  }
+  root.unmount()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+
+  const triggerRoot = createRoot(dom.window.document.getElementById('root') as HTMLElement)
+  triggerRoot.render(React.createElement(StudioButton, { t, wide: false }))
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  const trigger = dom.window.document.querySelector<HTMLButtonElement>('button[aria-label="打开液态玻璃外观"]')
+  console.log('found trigger', trigger !== null)
+  trigger?.click()
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  console.log('studio opened by trigger', getGlassStudioOpen())
+
+  let started = 0
+  triggerRoot.render(React.createElement(NewSessionButton, {
+    t,
+    wide: true,
+    startSession: () => { started++ },
+    children: React.createElement('span', null, 'fallback'),
+  }))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const newSession = dom.window.document.querySelector<HTMLButtonElement>('button.lg-new-session-button')
+  console.log('new session glass button', newSession !== null)
+  newSession?.click()
+  console.log('new session callback', started)
+  const menuState = {
+    open: true,
+    highlight: { source: 'commands', index: 1 },
+    groups: [{
+      source: 'commands',
+      status: 'ready' as const,
+      items: [
+        { name: 'compact', label: '压缩', description: '压缩以上对话内容' },
+        { name: 'export', label: '下载日志', description: '将当前会话内容导出为 ZIP' },
+      ],
+    }],
+  }
+  let picked = ''
+  const emptyHeaders = new Map()
+  const slashComposer = dom.window.document.createElement('div')
+  slashComposer.setAttribute('data-composer-card', '')
+  const slashEditor = dom.window.document.createElement('div')
+  slashEditor.setAttribute('contenteditable', 'true')
+  slashComposer.appendChild(slashEditor)
+  dom.window.document.body.appendChild(slashComposer)
+  triggerRoot.render(React.createElement(SlashMenu, {
+    menu: { subscribe: () => () => {}, getSnapshot: () => menuState },
+    headers: { subscribe: () => () => {}, getSnapshot: () => emptyHeaders },
+    onPick: (source, index, action) => { picked = `${source}:${index}:${action ?? 'pick'}` },
+    onHover: () => {},
+    onCrumb: () => {},
+    onDismiss: () => {},
+    t: (key: string) => ({ commands: '指令', 'suggestions.aria': '建议' }[key] ?? key),
+  }))
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  const commandMenu = dom.window.document.querySelector('.lg-command-menu')
+  const commandOption = dom.window.document.getElementById('dsh-lg-slash-option-commands-1')
+  console.log('slash glass menu', commandMenu !== null, commandOption?.textContent?.includes('下载日志'))
+  console.log('slash focus restored', dom.window.document.activeElement === slashEditor, commandMenu !== null)
+  commandOption?.click()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  console.log('slash pick', picked)
+  if (errors.length > 0) console.log('errors after menu', errors.slice(0, 3).join('\n'))
+  slashComposer.remove()
+  const sourceCard = dom.window.document.createElement('div')
+  sourceCard.setAttribute('data-composer-card', '')
+  const sourceTools = dom.window.document.createElement('div')
+  sourceTools.className = 'smoke_tools'
+  const sourceButton = dom.window.document.createElement('button')
+  sourceButton.innerHTML = '<span>+</span>'
+  sourceTools.appendChild(sourceButton)
+  sourceCard.appendChild(sourceTools)
+  dom.window.document.body.appendChild(sourceCard)
+  let sourceClicks = 0
+  sourceButton.addEventListener('click', () => { sourceClicks++ })
+  sourceButton.getBoundingClientRect = () => ({
+    left: 100, top: 200, right: 132, bottom: 232, width: 32, height: 32, x: 100, y: 200,
+    toJSON: () => ({}),
+  }) as DOMRect
+  triggerRoot.render(React.createElement(ComposerButtonSkins, { surface: 'hybrid', tint: 0.55 }))
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  const skinButton = dom.window.document.querySelector<HTMLButtonElement>('.lg-glass-skin-button')
+  console.log('composer skin applied', skinButton !== null, sourceButton.style.opacity, sourceButton.style.pointerEvents)
+  skinButton?.click()
+  console.log('composer skin forwards click', sourceClicks)
+  sourceCard.remove()
+  const modelState = {
+    current: { provider: 'provider', model: 'model', reasoningEffort: 'high' },
+    status: 'ready' as const,
+    error: null,
+    groups: [{
+      id: 'provider',
+      name: 'Provider',
+      models: [{
+        id: 'model',
+        name: 'DeepSeek-V4.1-Flash',
+        reasoning: { efforts: [{ id: 'high', name: 'High' }] },
+      }],
+    }],
+  }
+  triggerRoot.render(React.createElement(ModelMenu, {
+    directory: {
+      store: { subscribe: () => () => {}, getSnapshot: () => modelState },
+      load: async () => {},
+      select: async () => {},
+    },
+  }))
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  const modelTrigger = dom.window.document.querySelector<HTMLButtonElement>('.lg-model-trigger')
+  console.log('model glass menu trigger', modelTrigger !== null, modelTrigger?.textContent?.includes('DeepSeek-V4.1-Flash'))
+
+  const permissionState = { currentValue: 'workspace-write' }
+  const permissionWrites: string[] = []
+  triggerRoot.render(React.createElement(PermissionMenu, {
+    sessionId: 'smoke',
+    useProjection: (key: string) => key === 'permissions' ? permissionState : undefined,
+    remote: {
+      catalog: async () => ({
+        ok: true as const,
+        value: {
+          options: [
+            { value: 'read-only', name: 'Read Only' },
+            { value: 'workspace-write', name: 'Workspace Write' },
+            { value: 'danger-full-access', name: 'Full access' },
+            { value: 'auto', name: 'Auto review' },
+          ],
+        },
+      }),
+      set: async (request: { sessionId: string; preset: string }) => {
+        permissionWrites.push(request.preset)
+        return { ok: true as const }
+      },
+    },
+  }))
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const permissionTrigger = dom.window.document.querySelector<HTMLButtonElement>('.lg-permission-trigger')
+  console.log('permission glass menu trigger', permissionTrigger !== null, permissionTrigger?.textContent?.includes('工作区内修改'))
+  permissionTrigger?.click()
+  await new Promise((resolve) => setTimeout(resolve, 250))
+  const permissionItems = [...dom.window.document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
+  const autoItem = permissionItems.find((element) => element.textContent?.includes('自动审查'))
+  console.log('permission glass menu opens', permissionItems.length, autoItem !== undefined)
+  autoItem?.click()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  const riskDialog = dom.window.document.querySelector<HTMLElement>('[role="dialog"]')
+  const riskActions = [...(riskDialog?.querySelectorAll<HTMLButtonElement>('[data-slot="dialog-close"]') ?? [])]
+  const riskConfirm = riskActions.find((element) => element.textContent?.includes('启用自动审查'))
+  const riskFooter = riskActions[0]?.parentElement
+  const riskDialogOk = riskActions.length === 2
+    && riskDialog?.querySelector('[role="toolbar"]') === null
+    && riskFooter?.className.includes('*:grow') === true
+    && riskFooter?.className.includes('*:basis-[calc(50%-5px)]') === true
+    && riskActions.every((element) => element.className.includes('h-12'))
+    && riskConfirm?.className.includes('bg-[#0088ff]') === true
+    && riskConfirm?.className.includes('text-white') === true
+  console.log(
+    'risk dialog footer actions',
+    riskDialogOk,
+    riskActions.length,
+  )
+  if (!riskDialogOk) errors.push(new Error('risk confirmation does not use the shared equal-width footer with a solid primary action'))
+  riskActions.find((element) => element.textContent?.includes('取消'))?.click()
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  const riskCancelled = dom.window.document.querySelector('[role="dialog"]') === null && permissionWrites.length === 0
+  console.log('risk dialog cancels without a preset write', riskCancelled)
+  if (!riskCancelled) errors.push(new Error('risk confirmation cancel did not close cleanly'))
+
+  const nativeMenu = document.createElement('div')
+  nativeMenu.setAttribute('data-menu-material', '')
+  nativeMenu.innerHTML = '<button type="button" role="menuitem"><span class="smoke_itemIcon"><svg data-native-icon=""></svg></span><span class="smoke_itemLabel">在应用中打开</span></button>'
+  document.body.appendChild(nativeMenu)
+  let menuActive: { kind: string } | null = { kind: 'session' }
+  const menuListeners = new Set<() => void>()
+  const setMenuActive = (next: { kind: string } | null): void => {
+    menuActive = next
+    for (const listener of menuListeners) listener()
+  }
+  const appIconSrc = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+  const contextActions = [
+    { id: 'openWith', label: '在应用中打开', icon: { key: 'open-in-app.application' }, children: [
+      { id: 'app:cursor', label: 'Cursor', icon: { key: 'open-in-app.application', src: appIconSrc } },
+    ] },
+  ]
+  const contextMenus = {
+    active: {
+      subscribe: (listener: () => void) => {
+        menuListeners.add(listener)
+        return () => { menuListeners.delete(listener) }
+      },
+      getSnapshot: () => menuActive,
+    },
+    resolve: () => ({
+      source: { subscribe: () => () => {}, getSnapshot: () => contextActions },
+      select: () => {},
+      dispose: () => {},
+    }),
+    close: () => { setMenuActive(null) },
+  }
+  triggerRoot.render(React.createElement(ContextMenuGlass, { contextMenus }))
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  const openWith = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    .find((element) => !nativeMenu.contains(element) && element.textContent?.includes('在应用中打开'))
+  const triggerIcon = openWith?.querySelector('[data-native-icon]') !== null
+  console.log('context submenu trigger keeps its icon', triggerIcon, openWith?.getAttribute('aria-haspopup'))
+  if (triggerIcon !== true) errors.push(new Error('context submenu trigger lost its icon'))
+  openWith?.click()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  const appItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    .find((element) => !nativeMenu.contains(element) && element.textContent?.includes('Cursor'))
+  const appImg = appItem?.querySelector<HTMLImageElement>('.lg-context-icon img')
+  const submenuIcon = appImg?.getAttribute('src') === appIconSrc && appImg.width === 14 && appImg.height === 14
+  console.log('context submenu app icon image', submenuIcon, appImg?.getAttribute('src'))
+  if (!submenuIcon) errors.push(new Error('context submenu application icon missing'))
+  setMenuActive(null)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  nativeMenu.remove()
+
+  const settingsModal = dom.window.document.createElement('div')
+  settingsModal.setAttribute('data-shortcut-modal', 'settings')
+  const switchParent = dom.window.document.createElement('div')
+  const switchSource = dom.window.document.createElement('button')
+  switchSource.setAttribute('role', 'switch')
+  switchSource.setAttribute('aria-checked', 'true')
+  switchSource.setAttribute('aria-label', 'Test switch')
+  switchSource.getBoundingClientRect = () => ({
+    left: 300, top: 200, right: 350, bottom: 227, width: 50, height: 27, x: 300, y: 200,
+    toJSON: () => ({}),
+  }) as DOMRect
+  switchParent.appendChild(switchSource)
+  settingsModal.appendChild(switchParent)
+  dom.window.document.body.appendChild(settingsModal)
+  triggerRoot.render(React.createElement(SettingsSwitchSkins, { theme: 'light', color: '#4b8cff' }))
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  console.log('settings switch skin', dom.window.document.querySelector('.lg-switch-skin-slot [role="switch"]') !== null, switchSource.style.opacity)
+  console.log('settings switch markup', dom.window.document.querySelector('.lg-switch-skin-slot')?.outerHTML.slice(0, 500))
+  settingsModal.remove()
+
+  const dockParent = document.createElement('div')
+  const goalDock = document.createElement('div')
+  goalDock.setAttribute('data-goal-bar', '')
+  const goalBar = document.createElement('div')
+  goalBar.getBoundingClientRect = () => ({
+    left: 40, top: 0, right: 840, bottom: 36, width: 800, height: 36, x: 40, y: 0,
+    toJSON: () => ({}),
+  }) as DOMRect
+  goalDock.appendChild(goalBar)
+  dockParent.appendChild(goalDock)
+  document.body.appendChild(dockParent)
+  triggerRoot.render(React.createElement(DockGlassCards, { surface: 'hybrid', tint: 0.55, blur: 10 }))
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  const goalGlass = [...goalDock.children].filter((element) => element.hasAttribute('data-glass-host'))
+  console.log(
+    'goal bar keeps one glass layer',
+    goalGlass.length === 1,
+    goalGlass.length,
+    goalGlass[0]?.hasAttribute('data-lg-glass-backed'),
+  )
+  if (goalGlass.length !== 1) errors.push(new Error(`goal bar rendered ${goalGlass.length} glass layers`))
+  dockParent.remove()
+  triggerRoot.unmount()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+
+  const inlineRoot = createRoot(dom.window.document.getElementById('root') as HTMLElement)
+  inlineRoot.render(React.createElement(StudioSettingsSection, props))
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const inlinePage = dom.window.document.querySelector<HTMLElement>('.lg-settings-page')
+  const inlineText = inlinePage?.textContent ?? ''
+  const inlineLayout = inlinePage !== null
+    && inlineText.includes('外观')
+    && inlineText.includes('主题')
+    && inlineText.includes('关于')
+    && inlinePage.querySelector('[role="tablist"]') === null
+    && inlinePage.querySelectorAll('.lg-settings-card').length === 3
+  console.log('inline settings uses stacked settings groups', inlineLayout)
+  if (!inlineLayout) errors.push(new Error('inline settings did not use the stacked settings layout'))
+  inlineRoot.unmount()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+
+  const { installModalGlassRefresh } = await import('../src/client/glass-refresh')
+  const refreshedHost = document.createElement('div')
+  refreshedHost.setAttribute('data-glass-host', '')
+  let refreshCount = 0
+  refreshedHost.addEventListener('glass-measure', () => { refreshCount += 1 })
+  document.body.appendChild(refreshedHost)
+  const smokeDialog = document.createElement('div')
+  smokeDialog.setAttribute('role', 'dialog')
+  smokeDialog.setAttribute('aria-modal', 'true')
+  document.body.appendChild(smokeDialog)
+  const stopModalRefresh = installModalGlassRefresh()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  const whileOpen = refreshCount
+  smokeDialog.remove()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  const modalRefresh = whileOpen === 0 && refreshCount > 0
+  console.log('glass hosts refresh after the last modal closes', modalRefresh, whileOpen, refreshCount)
+  if (!modalRefresh) errors.push(new Error('glass hosts were not refreshed after a modal closed'))
+  stopModalRefresh()
+  refreshedHost.remove()
+
+  const { SettingsSelectSkins } = await import('../src/client/settings-select-skins')
+  const selectHost = document.createElement('div')
+  document.body.appendChild(selectHost)
+  const selectPanel = document.createElement('div')
+  selectPanel.setAttribute('data-shortcut-modal', 'settings')
+  const selection = document.createElement('button')
+  selection.className = 'smoke_selector'
+  selection.textContent = 'A'
+  let selectionTop = 100
+  selection.getBoundingClientRect = () => ({
+    x: 100, y: selectionTop, top: selectionTop, left: 100, right: 220, bottom: selectionTop + 36,
+    width: 120, height: 36, toJSON: () => ({}),
+  })
+  ;(selection as unknown as Record<string, unknown>)['__reactFiber$smoke'] = {
+    memoizedProps: {
+      options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }],
+      value: 'a',
+      onSelect: () => {},
+    },
+  }
+  selectPanel.appendChild(selection)
+  document.body.appendChild(selectPanel)
+  const selectRoot = createRoot(selectHost)
+  selectRoot.render(React.createElement(SettingsSelectSkins, { surface: 'hybrid' }))
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const positioned = document.querySelector<HTMLElement>('.lg-settings-select-slot')
+  const selectStyleOk = positioned !== null
+    && positioned.style.width === '120px'
+    && positioned.style.top === '102px'
+    && positioned.style.left === '100px'
+    && positioned.parentElement === selectPanel
+  const selectAnchored = selectPanel.style.position === 'relative'
+  selection.remove()
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const selectLeaves = document.querySelector('.lg-settings-select-slot') === null
+  const selectRestored = selectPanel.style.position === ''
+  const selectLayout = selectStyleOk && selectAnchored && selectLeaves && selectRestored
+  console.log('settings select skin is in-place and leaves with its section', selectLayout, selectStyleOk, selectAnchored, selectLeaves, selectRestored)
+  if (!selectLayout) errors.push(new Error('settings select skin was not in place or did not clean up'))
+  selectRoot.unmount()
+  selectHost.remove()
+  selectPanel.remove()
+
+  const switchHost = document.createElement('div')
+  document.body.appendChild(switchHost)
+  const switchPanel = document.createElement('div')
+  switchPanel.setAttribute('data-shortcut-modal', 'settings')
+  const toggle = document.createElement('button')
+  toggle.setAttribute('role', 'switch')
+  toggle.setAttribute('aria-checked', 'false')
+  let toggleTop = 200
+  toggle.getBoundingClientRect = () => ({
+    x: 300, y: toggleTop, top: toggleTop, left: 300, right: 344, bottom: toggleTop + 24,
+    width: 44, height: 24, toJSON: () => ({}),
+  })
+  switchPanel.appendChild(toggle)
+  document.body.appendChild(switchPanel)
+  const switchRoot = createRoot(switchHost)
+  switchRoot.render(React.createElement(SettingsSwitchSkins, { theme: 'light', color: '#0064ff' }))
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const switchSlot = document.querySelector<HTMLElement>('.lg-switch-skin-slot')
+  const switchPlaced = switchSlot !== null
+    && switchSlot.style.top === '200px'
+    && switchSlot.style.left === '300px'
+    && switchSlot.parentElement === switchPanel
+  const switchAnchored = switchPanel.style.position === 'relative'
+  toggle.remove()
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const switchLeaves = document.querySelector('.lg-switch-skin-slot') === null
+  const switchRestored = switchPanel.style.position === ''
+  const switchLayout = switchPlaced && switchAnchored && switchLeaves && switchRestored
+  console.log('settings switch skin is in-place and leaves with its section', switchLayout, switchPlaced, switchAnchored, switchLeaves, switchRestored)
+  if (!switchLayout) errors.push(new Error('settings switch skin was not in place or did not clean up'))
+  switchRoot.unmount()
+  switchHost.remove()
+  switchPanel.remove()
+
+  const { apply } = await import('../src/client/index')
+  const { updateGlassSettings } = await import('../src/client/settings')
+  const disposers: Array<() => void> = []
+  const registrations: string[] = []
+  apply({
+    effect: (handler) => {
+      const dispose = handler()
+      if (typeof dispose === 'function') disposers.push(dispose)
+    },
+    get: () => undefined,
+    inject: () => {},
+    locale: {
+      register: () => () => {},
+      bind: () => t,
+    },
+    slots: {
+      inject: (_name, register) => { register() },
+      register: (options) => {
+        registrations.push(String(options.name))
+        return () => {}
+      },
+    },
+    theme: { setTheme: () => {} },
+  })
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  console.log('apply registered slots', registrations.join(','))
+  const heroSlotRemoved = !registrations.includes('conversation.hero.brand.mark')
+  console.log('hero brand mark slot removed', heroSlotRemoved)
+  if (!heroSlotRemoved) errors.push(new Error('hero brand mark slot is still registered'))
+  console.log('style tags', dom.window.document.querySelectorAll('style[data-dsh-liquid-glass]').length)
+  const installedCss = dom.window.document.querySelector('style[data-dsh-liquid-glass="base"]')?.textContent ?? ''
+  const captionRule = installedCss.includes("[data-glass-skip][role='presentation']")
+    && installedCss.includes('inset-block-start: var(--dsh-frame-chrome-top, 0px)')
+  console.log('glass dialog backdrop leaves the Windows caption strip clear', captionRule)
+  if (!captionRule) errors.push(new Error('glass dialog backdrop covers the Windows caption strip'))
+  updateGlassSettings({ accent: 'custom', customAccent: '#336699' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  console.log(
+    'accent variables',
+    dom.window.document.documentElement.style.getPropertyValue('--dsh-lg-accent'),
+    dom.window.document.documentElement.style.getPropertyValue('--tab-bar-accent'),
+  )
+  updateGlassSettings({ accent: 'aurora', customAccent: '#7aa2ff' })
+  for (const dispose of disposers) dispose()
+  console.log('cleaned styles', dom.window.document.querySelectorAll('style[data-dsh-liquid-glass]').length)
+  console.log('cleaned accent variable', dom.window.document.documentElement.style.getPropertyValue('--dsh-lg-accent') === '')
+  if (errors.length > 0) console.log('errors at end', errors.slice(0, 3))
+  process.exit(errors.length > 0 ? 1 : 0)
+}
+
+void main()

@@ -1,0 +1,251 @@
+/*
+ * Lightweight glass for Harness' own surfaces. The page background and palette
+ * stay stock. Translucent fills, inner rims and soft shadows do the work here;
+ * no page-level filter, backdrop-filter or animation is added.
+ */
+
+/* Match the Liquid Glass docs' type: Geist for UI, Geist Mono for code. */
+body {
+  --dsh-font-family-text: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
+  --dsh-font-family-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;
+  --dsw-alias-button-info-fill: #0064ff !important;
+  --dsw-alias-brand-primary: #0064ff !important;
+}
+
+html {
+  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.92);
+  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.48);
+  --dsh-lg-edge: rgba(255, 255, 255, 0.6);
+  --dsh-lg-outline: rgba(24, 44, 82, 0.13);
+  --dsh-lg-shadow: 0 22px 46px -24px rgba(24, 44, 82, 0.3), 0 3px 12px rgba(24, 44, 82, 0.06);
+}
+
+body[data-ds-dark-theme] {
+  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.22);
+  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.08);
+  --dsh-lg-edge: rgba(255, 255, 255, 0.14);
+  --dsh-lg-outline: rgba(0, 0, 0, 0.5);
+  --dsh-lg-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.75), 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* Settings is a large, text-heavy floating card: more opaque than the small
+   composer surfaces so secondary labels stay readable. */
+[data-shortcut-modal='settings'] {
+  border-radius: 2rem !important;
+  background-color: var(--dsw-alias-bg-layer-2);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 94%, transparent) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline),
+    var(--dsh-lg-shadow) !important;
+}
+
+[data-shortcut-modal='settings'][data-lg-glass-backed] {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.lg-settings-glass {
+  border-radius: 2rem !important;
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline),
+    var(--dsh-lg-shadow) !important;
+}
+
+:is([data-composer-card], [data-session-panel]) {
+  --dsh-lg-surface-fill: var(--dsw-alias-bg-layer-1);
+  background-color: var(--dsh-lg-surface-fill);
+  background-color: color-mix(
+    in srgb,
+    var(--dsh-lg-surface-fill) var(--dsh-lg-tint-mix, 78%),
+    transparent
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline),
+    var(--dsh-lg-shadow) !important;
+}
+
+[data-composer-card] {
+  --dsh-lg-surface-fill: var(--dsw-specific-input-major);
+}
+
+[data-goal-bar] > div[data-lg-glass-backed] {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* GoalBar paints its own menu surface through ::before. Leaving it up hides
+   the official GlassCard and leaves a second shadow under the bar. */
+[data-goal-bar] > div[data-lg-glass-backed]::before,
+[data-goal-bar] > div[data-lg-glass-backed]::after {
+  display: none !important;
+}
+
+[data-testid='todo-panel'][data-lg-glass-backed] {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+[data-composer-card][data-lg-glass-backed] {
+  background: transparent !important;
+  box-shadow: none !important;
+  z-index: 1;
+}
+
+[data-session-panel] {
+  border-radius: 22px !important;
+}
+
+[data-session-panel][data-lg-glass-backed] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  z-index: 30 !important;
+}
+
+.lg-session-panel-glass {
+  border-radius: 22px !important;
+  z-index: 29;
+}
+
+/* Harness menus already have a material child with its own backdrop filter;
+   light that child once and add the glass rim outside it. */
+[data-menu-material] {
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline),
+    var(--dsh-lg-shadow) !important;
+}
+
+[data-menu-material] > [class*='_material'] {
+  border-radius: inherit;
+  background: var(--dsw-alias-bg-overlay);
+  background: color-mix(
+    in srgb,
+    var(--dsw-alias-bg-overlay) 96%,
+    transparent
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge);
+}
+
+@keyframes lg-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Harness's non-context menus (permission, selects) carry no phase animation. */
+[data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {
+  transform-origin: bottom center;
+  animation: lg-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+[data-model-menu][data-menu-material] {
+  border-radius: 22px !important;
+}
+
+@keyframes lg-model-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-model-menu] {
+  transform-origin: bottom right;
+  animation: lg-model-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-model-menu],
+  [data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {
+    animation: none;
+  }
+}
+
+/* The model/reasoning menu: its rows stay Harness' own controls. */
+[data-model-menu] button {
+  border-radius: 14px;
+}
+
+/* Composer toolbar: rings on every control, translucent fill on soft chips. */
+[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline);
+}
+
+[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']) {
+  background-color: color-mix(
+    in srgb,
+    var(--dsh-lg-surface-fill) 62%,
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline);
+}
+
+[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']):hover:not(:disabled) {
+  background-color: color-mix(
+    in srgb,
+    var(--dsh-lg-surface-fill) 76%,
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 var(--dsh-lg-rim-hi),
+    inset 0 -1px 0 var(--dsh-lg-rim-lo),
+    inset 0 0 0 1px var(--dsh-lg-edge),
+    0 0 0 1px var(--dsh-lg-outline),
+    0 4px 12px -8px var(--dsh-lg-outline);
+}
+
+[data-composer-card] button[class*='_primary']:not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 4px 12px -2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 46%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html {
+    --dsh-lg-tint-mix: 96% !important;
+  }
+}
