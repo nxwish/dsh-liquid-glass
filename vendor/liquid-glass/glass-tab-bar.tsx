@@ -36,6 +36,7 @@
 // the pill simply moves to the chosen tab. Colours: `--tab-bar-accent` is the chosen tab's.
 // COPY VERBATIM. MIT.
 
+import { outputOptions } from './present'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
@@ -110,7 +111,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     const host = hostRef.current
     const pill = pillRef.current
     const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     const engine = getGlassEngine()
     if (!host || !pill || !canvas || !ctx || !engine) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')

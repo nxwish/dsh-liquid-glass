@@ -1,3 +1,5 @@
+import { presentGlass } from './present'
+
 // Liquid Glass engine — one shared WebGL2 context that draws every glass surface on the
 // page and copies each result into the surface's own 2D <canvas>, so a page full of
 // glass never hits the browser's WebGL context limit.
@@ -2144,6 +2146,7 @@ function createEngine(): GlassEngine | null {
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
+  if ('drawingBufferColorSpace' in gl) gl.drawingBufferColorSpace = 'srgb'
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)
     if (!s) return null
@@ -3148,10 +3151,17 @@ function createEngine(): GlassEngine | null {
     if (box !== on.box) {
       on.box = box
       const st = v.canvas.style
-      st.left = `${m.left}px`
-      st.top = `${m.top}px`
-      st.width = `${m.width}px`
-      st.height = `${m.height}px`
+      // An auto-growing editor can resize between two shader frames. Scale
+      // the previous bitmap and its transparent margins together so both
+      // edges stay attached to the host until the new bitmap is ready.
+      const host = v.canvas.parentElement
+      const fit = host !== null && host.hasAttribute('data-glass-fit')
+      const width = fit ? host.clientWidth : 0
+      const height = fit ? host.clientHeight : 0
+      st.left = width ? `${100 * m.left / width}%` : `${m.left}px`
+      st.top = height ? `${100 * m.top / height}%` : `${m.top}px`
+      st.width = width ? `${100 * m.width / width}%` : `${m.width}px`
+      st.height = height ? `${100 * m.height / height}%` : `${m.height}px`
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const devW = Math.max(2, Math.round(m.width * dpr))
@@ -3584,11 +3594,9 @@ function createEngine(): GlassEngine | null {
       gl.scissor(only.x, devH - only.y - only.h, only.w, only.h)
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    v.ctx.clearRect(0, 0, devW, devH)
-    if (only) {
-      gl.disable(gl.SCISSOR_TEST)
-      v.ctx.drawImage(glCanvas, only.x, glCanvas.height - devH + only.y, only.w, only.h, only.x, only.y, only.w, only.h)
-    } else v.ctx.drawImage(glCanvas, 0, glCanvas.height - devH, devW, devH, 0, 0, devW, devH)
+    if (only) gl.disable(gl.SCISSOR_TEST)
+    const { x, y, w, h } = only ?? { x: 0, y: 0, w: devW, h: devH }
+    presentGlass(v.ctx, glCanvas, x, glCanvas.height - devH + y, w, h, y)
     v.drawn?.()
   }
 
@@ -4013,7 +4021,7 @@ function createEngine(): GlassEngine | null {
     attributes: true,
     attributeFilter: ['class', 'data-theme', 'style'],
   })
-  new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
+  new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-ds-dark-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true })

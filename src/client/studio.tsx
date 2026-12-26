@@ -1,8 +1,9 @@
 import { Field, FieldLabel } from '@ui-sdk/react/field'
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { playLatestSweep } from '../../vendor/liquid-glass/glass-sweep'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import {
-  GlassActionButton,
   GlassBadge,
   GlassButton,
   GlassButtonGroup,
@@ -94,12 +95,10 @@ import {
   type GlassSurfaceKind,
 } from './settings'
 import { ComposerButtonSkins } from './composer-button-skins'
+import { WorkspaceViewGlass } from './workspace-view-glass'
 import { ComposerGlassCard } from './composer-glass-card'
-import { DockGlassCards } from './dock-glass-cards'
-import { SettingsGlassCard } from './settings-glass-card'
 import { SettingsSwitchSkins } from './settings-switch-skins'
 import { SettingsSelectSkins } from './settings-select-skins'
-import { SessionPanelGlassCard } from './session-panel-glass-card'
 import { AccountMenuSkins } from './account-menu-skins'
 import { AgentPresetMenuSkins } from './agent-preset-menu-skins'
 import { PluginAddMenuGlass } from './plugin-add-menu-glass'
@@ -413,8 +412,26 @@ function ThemePanel({ t, settings, colorScheme, themePreference, setThemePrefere
   const nextTheme = colorScheme === 'dark' ? 'light' : 'dark'
   const currentThemeKey = THEME_KEYS[colorScheme] ?? 'theme.system'
 
+  const requested = useRef<string | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const switchTheme = (id: string, origin?: HTMLElement) => {
+    const box = (origin ?? panel.current?.querySelector('.lg-studio-theme-trigger'))?.getBoundingClientRect()
+    requested.current = id
+    playLatestSweep({
+      at: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 },
+      from: 'center',
+      under: null,
+      tune: { gather: 120, snap: 80 },
+      work: Promise.resolve(),
+      change: () => {
+        if (requested.current === id) requested.current = null
+        flushSync(() => setThemePreference(id))
+      },
+    })
+  }
+
   return (
-    <div className="lg-studio-stack">
+    <div ref={panel} className="lg-studio-stack">
       <div className="lg-studio-row lg-studio-theme-row">
         <span className="lg-studio-label">{t('theme.label')}</span>
         <GlassMenu tempo="quick" surface={settings.surface}>
@@ -427,7 +444,7 @@ function ThemePanel({ t, settings, colorScheme, themePreference, setThemePrefere
             <ChevronDownIcon />
           </GlassMenuTrigger>
           <GlassMenuContent align="end">
-            <GlassMenuRadioGroup value={colorScheme} onValueChange={setThemePreference}>
+            <GlassMenuRadioGroup value={colorScheme} onValueChange={(id: string) => switchTheme(id)}>
               <GlassMenuRadioItem value="light">
                 <SunIcon />
                 {t('theme.light')}
@@ -447,7 +464,7 @@ function ThemePanel({ t, settings, colorScheme, themePreference, setThemePrefere
           labelSide="left"
           checked={themePreference === 'system'}
           onChange={(followSystem) => {
-            setThemePreference(followSystem ? 'system' : colorScheme)
+            switchTheme(followSystem ? 'system' : colorScheme)
           }}
           theme={colorScheme}
           color={accent}
@@ -456,18 +473,18 @@ function ThemePanel({ t, settings, colorScheme, themePreference, setThemePrefere
       </div>
 
       <div className="lg-studio-row">
-        <GlassActionButton
+        <GlassButton
           size="md"
           tint={settings.tint / 100}
-          pendingLabel={t('theme.switching')}
-          successLabel={t('theme.switched')}
-          resetAfter={2200}
-          onAction={() => wait(300)}
-          sweep={{ from: 'center', tune: { gather: 700 }, change: () => { setThemePreference(nextTheme) } }}
+          pull={false}
+          onClick={(event) => {
+            const from = requested.current ?? colorScheme
+            switchTheme(from === 'dark' ? 'light' : 'dark', event.currentTarget)
+          }}
           className="lg-studio-theme-action"
         >
           {t(nextTheme === 'light' ? 'theme.switch.light' : 'theme.switch.dark')}
-        </GlassActionButton>
+        </GlassButton>
       </div>
     </div>
   )
@@ -651,28 +668,14 @@ export function StudioHost({ t, useTheme, setThemePreference }: StudioHostProps)
         surface={settings.surface}
         tint={settings.tint / 100}
       />
+      <WorkspaceViewGlass settings={settings} />
       <ComposerGlassCard
-        surface={settings.surface}
-        tint={settings.tint / 100}
-        blur={settings.blur}
-      />
-      <DockGlassCards
-        surface={settings.surface}
-        tint={settings.tint / 100}
-        blur={settings.blur}
-      />
-      <SettingsGlassCard
         surface={settings.surface}
         tint={settings.tint / 100}
         blur={settings.blur}
       />
       <SettingsSwitchSkins theme={colorScheme} color={getAccentHex(settings)} />
       <SettingsSelectSkins surface={settings.surface} />
-      <SessionPanelGlassCard
-        surface={settings.surface}
-        tint={settings.tint / 100}
-        blur={settings.blur}
-      />
       <AccountMenuSkins surface={settings.surface} />
       <AgentPresetMenuSkins surface={settings.surface} />
       <GlassToaster

@@ -109,7 +109,7 @@ function findLeaf(actions: readonly MenuAction[], id: string): MenuAction | null
 }
 
 /**
- * The official GlassMenu presentation of the session/workspace context menus.
+ * The official GlassMenu presentation of the Harness context menus.
  * Owns no actions of its own: it renders the same ContextMenus contributions
  * and runs their existing select callbacks.
  */
@@ -119,7 +119,8 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
     listener => contextMenus.active.subscribe(listener),
     () => contextMenus.active.getSnapshot(),
   ) as { readonly kind?: string } | null
-  const isSessionMenu = active?.kind === 'session' || active?.kind === 'workspace'
+  const supported = active?.kind !== undefined &&
+    ['session', 'workspace', 'image', 'file', 'directory', 'url', 'tab'].includes(active.kind)
   const [resolution, setResolution] = useState<ContextResolution | null>(null)
   const [actions, setActions] = useState<readonly MenuAction[]>([])
   const [point, setPoint] = useState({ x: 0, y: 0 })
@@ -127,7 +128,7 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
   const [glassMounted, setGlassMounted] = useState(false)
   const pointRef = useRef({ x: 0, y: 0 })
   const controller = useMemo(() => createMenuController(), [])
-  const ready = active !== null && isSessionMenu && resolution !== null && actions.length > 0
+  const ready = active !== null && supported && resolution !== null && actions.length > 0
   const wasOpen = useRef(false)
 
   useEffect(() => {
@@ -145,8 +146,12 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
   }, [])
 
   useEffect(() => {
-    if (active === null || !isSessionMenu) return
-    setPoint(pointRef.current)
+    if (active === null || !supported) return
+    // A plugin reload or keyboard invocation can precede any pointer event.
+    const native = document.querySelector<HTMLElement>('[data-menu-material]')?.getBoundingClientRect()
+    setPoint(pointRef.current.x || pointRef.current.y || !native
+      ? pointRef.current
+      : { x: native.left, y: native.top })
     const next = contextMenus.resolve(active)
     setResolution(next)
     setActions(next.source.getSnapshot())
@@ -155,20 +160,20 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
       unsubscribe()
       next.dispose()
     }
-  }, [active, isSessionMenu, contextMenus])
+  }, [active, supported, contextMenus])
 
   useEffect(() => {
     if (ready) setGlassMounted(true)
   }, [ready])
 
   useEffect(() => {
-    if (!isSessionMenu && !glassMounted) return
+    if (!ready) return
     document.documentElement.setAttribute('data-lg-context-menu', '')
     return () => { document.documentElement.removeAttribute('data-lg-context-menu') }
-  }, [isSessionMenu, glassMounted])
+  }, [ready])
 
   useEffect(() => {
-    if (!isSessionMenu) return
+    if (!supported) return
     const collect = (): void => {
       const found: Record<string, string> = {}
       for (const element of document.querySelectorAll<HTMLElement>('[data-menu-material] [role="menuitem"]')) {
@@ -181,7 +186,7 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
     collect()
     const poll = window.setInterval(collect, 120)
     return () => { window.clearInterval(poll) }
-  }, [isSessionMenu])
+  }, [supported])
 
   useEffect(() => {
     if (ready && !wasOpen.current) controller.open({ focus: 'first' })
@@ -196,15 +201,17 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
   useEffect(() => {
     if (!ready || resolution === null) return
     const onPointerDown = (event: PointerEvent): void => {
+      if (event.button !== 0) return
       const element = event.target instanceof Element
-        ? event.target.closest<HTMLElement>('[data-lg-context-id]')
+        ? event.target.closest<HTMLElement>('.lg-context-anchor [role=menuitem], .lg-context-menu [role=menuitem], .lg-context-submenu [role=menuitem]')?.querySelector<HTMLElement>('[data-lg-context-id]')
         : null
       const id = element?.dataset.lgContextId
       if (id === undefined) return
       const action = findLeaf(actions, id)
-      if (action === null || action.disabled === true) return
+      if (action === null) return
       event.stopImmediatePropagation()
       event.preventDefault()
+      if (action.disabled) return
       resolution.select(action.id)
       contextMenus.close()
     }
@@ -237,7 +244,7 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
           surface={settings.surface}
         >
           <GlassMenuTrigger className="lg-command-anchor" aria-hidden />
-          <GlassMenuContent className="lg-context-menu" side="bottom" align="start" sideOffset={0}>
+          <GlassMenuContent className="lg-context-menu" data-lg-kind={active?.kind} side="bottom" align="start" sideOffset={0}>
             <ActionItems actions={actions} onSelect={select} icons={icons} />
           </GlassMenuContent>
         </GlassMenu>

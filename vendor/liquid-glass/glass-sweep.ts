@@ -864,6 +864,10 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
         unname(unnamed)
       }
     })
+    const releaseCaption = holdWindowsCaption()
+    vt.ready.then(() => {
+      requestAnimationFrame(releaseCaption)
+    }, releaseCaption)
     transition = vt
     vt.finished.catch(() => {}).then(settle)
     vt.ready.then(
@@ -896,7 +900,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     uncut()
     if (!renderer.lost) renderer.clear()
     canvas.remove()
-    playing = false
+    releaseSweep()
     giveBack()
   }
   // (The page is given the time it takes to lean in, however soon the work is done.)
@@ -915,6 +919,10 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
 
   engine.drive(() => {
     if (!playing) return false
+    if (nextSweep && phase === 'run') {
+      finish()
+      return false
+    }
     const time = performance.now()
     let { gather, haze } = now
     if (plain && phase === 'snap') {
@@ -1064,7 +1072,43 @@ function veilOf({ zone, along, lag, center, sideways, far }: { zone: number; alo
   return { url, length, crest, read }
 }
 
+// Harness reads a hidden caption swatch on theme mutations. During a view
+// transition Chromium freezes the old frame while Electron keeps painting the
+// window controls. Hold only that swatch until the first new frame is ready.
+function holdWindowsCaption() {
+  if (!document.documentElement.hasAttribute('data-windows-titlebar')) return () => {}
+  const selector = 'body > span[style*="--dsw-specific-sidebar-fill"][style*="--dsw-alias-label-primary"]'
+  const probe = document.querySelector<HTMLElement>(selector)
+  if (!probe || probe.style.visibility !== 'hidden' || probe.style.position !== 'fixed') return () => {}
+  const style = getComputedStyle(probe)
+  const hold = document.createElement('style')
+  hold.textContent = `${selector} { background-color: ${style.backgroundColor} !important; color: ${style.color} !important; }`
+  document.head.append(hold)
+  return () => hold.remove()
+}
+
 let playing = false
+let nextSweep: SweepOptions | undefined
+
+// During a reversal, let the theme commit before retiring its visual tail.
+// Starting the next sweep on a fresh frame lets the old snapshots detach.
+export function playLatestSweep(options: SweepOptions) {
+  if (playing || nextSweep) {
+    nextSweep = options
+    return
+  }
+  if (!sweepPage(options)) options.change()
+}
+
+function releaseSweep() {
+  playing = false
+  if (!nextSweep) return
+  requestAnimationFrame(() => {
+    const options = nextSweep
+    nextSweep = undefined
+    if (options) playLatestSweep(options)
+  })
+}
 
 /** Whether a sweep can play here and now: not on a hidden page, not under reduced motion, and with view transitions. */
 const canSweep = () => typeof document !== 'undefined' && !document.hidden && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1374,6 +1418,10 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
       late = !(await Promise.race([changed.then(() => true, () => true), wait(FREEZE).then(() => false)]))
       if (!late) unname(unnamed)
     })
+    const releaseCaption = holdWindowsCaption()
+    vt.ready.then(() => {
+      requestAnimationFrame(releaseCaption)
+    }, releaseCaption)
     transition = vt
     vt.finished.catch(() => {}).then(settle)
     vt.ready.then(
@@ -1450,7 +1498,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
     sunk.end()
     transition?.skipTransition()
     canvas.remove()
-    playing = false
+    releaseSweep()
     if (pressed) {
       pressed.inert = false
       if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true })
@@ -1469,6 +1517,10 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
 
   engine.drive(() => {
     if (!playing) return false
+    if (nextSweep && phase === 'run') {
+      finish()
+      return false
+    }
     const time = performance.now()
     let { gather, haze, progress, strength } = now
     /** The crest that leaves the slide: how far out it is, as a share of the lean's field, and how strong. */

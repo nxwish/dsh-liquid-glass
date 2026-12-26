@@ -1,3 +1,5 @@
+import { outputOptions, presentGlass } from '../../present'
+
 // One shared WebGL2 context draws every glass control and copies the result into each control's
 // own <canvas>, so a page full of controls never runs into the browser's GPU context limit.
 //
@@ -388,6 +390,7 @@ async function createRuntime() {
   const context = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!context) throw new Error('WebGL2 is not available')
   const gl = context
+  if ('drawingBufferColorSpace' in gl) gl.drawingBufferColorSpace = 'srgb'
   let glW = 0
   let glH = 0
   /** Where each member of the Lens block starts, in floats, and the block as it is sent. */
@@ -740,8 +743,7 @@ async function createRuntime() {
     block[at.uFgHide] = u.fgHide
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, block)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
-    v.ctx.clearRect(0, 0, v.devW, v.devH)
-    v.ctx.drawImage(glCanvas, 0, 0, v.devW, v.devH, 0, 0, v.devW, v.devH)
+    presentGlass(v.ctx, glCanvas, 0, 0, v.devW, v.devH, 0)
   }
 
   function render(v: View, refresh: boolean) {
@@ -852,7 +854,7 @@ async function createRuntime() {
     async createView(canvas: HTMLCanvasElement, spec: () => GlassViewSpec, onGone: (gone: boolean) => void): Promise<GlassViewHandle> {
       const view: View = {
         canvas,
-        ctx: canvas.getContext('2d', { willReadFrequently: false })!,
+        ctx: canvas.getContext('2d', outputOptions)!,
         spec,
         onGone,
         bgCanvas: makeLayer(),

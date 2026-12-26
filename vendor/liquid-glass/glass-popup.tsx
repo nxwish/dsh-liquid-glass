@@ -58,6 +58,7 @@
 // Without WebGL2 the surface is a plain frosted panel and the anchor keeps its CSS look.
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
+import { outputOptions } from './present'
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
@@ -1077,7 +1078,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
 
   const setTrigger = (canvas: HTMLCanvasElement | null) => {
     const el = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     engine = getGlassEngine()
     if (!canvas || !el || !ctx || !engine) return () => {}
     const e = engine
@@ -1461,6 +1462,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     }
     addEventListener('keydown', onKey, { capture: true })
     addEventListener('pointerdown', onPointer, { capture: true })
+    el.addEventListener('glass-measure', dirty)
     el.addEventListener('pointerdown', onGate, { capture: true })
     addEventListener('pointerup', onRelease, { capture: true })
     addEventListener('pointercancel', onRelease, { capture: true })
@@ -1489,6 +1491,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     return () => {
       removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointerdown', onPointer, { capture: true })
+      el.removeEventListener('glass-measure', dirty)
       el.removeEventListener('pointerdown', onGate, { capture: true })
       removeEventListener('pointerup', onRelease, { capture: true })
       removeEventListener('pointercancel', onRelease, { capture: true })
@@ -1518,7 +1521,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let panelPage: Page | null = null
   const setPanel = (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null) => {
     const el = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     if (!canvas || !el || !ctx) return () => {}
     const e = getGlassEngine()
     if (!e) {

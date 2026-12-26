@@ -562,8 +562,10 @@ export class WaveRenderer {
       alpha: this.alpha,
       depth: false,
       stencil: false,
-      preserveDrawingBuffer: false,
+      // The window recorder may sample between compositor submissions.
+      preserveDrawingBuffer: true,
     })
+    if (gl && 'drawingBufferColorSpace' in gl) gl.drawingBufferColorSpace = 'srgb'
     this.ok = !!gl
     this.gl = gl as WebGL2RenderingContext
     if (!gl) {

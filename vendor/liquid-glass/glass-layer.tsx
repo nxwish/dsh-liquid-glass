@@ -42,6 +42,7 @@
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
 
+import { outputOptions } from './present'
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
@@ -618,7 +619,7 @@ export function GlassLayer({
   useEffect(() => {
     const canvas = canvasRef.current
     const host = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     const engine = disabled ? null : getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 

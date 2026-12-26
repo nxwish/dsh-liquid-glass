@@ -1,3 +1,4 @@
+import { resizeTargets } from './resize-targets'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -34,7 +35,7 @@ export function ComposerButtonSkins({ surface, tint }: {
 
   useEffect(() => {
     let raf = 0
-    let resizeObserver: ResizeObserver | undefined
+    const targets = resizeTargets(() => schedule())
 
     const findButtons = (): HTMLButtonElement[] => Array.from(
       document.querySelectorAll<HTMLButtonElement>(
@@ -124,13 +125,7 @@ export function ComposerButtonSkins({ surface, tint }: {
         setSkins(next)
       }
 
-      resizeObserver?.disconnect()
-      const card = document.querySelector('[data-composer-card]')
-      if (card !== null && typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(schedule)
-        resizeObserver.observe(card)
-        for (const button of buttons) resizeObserver.observe(button)
-      }
+      targets.sync([...document.querySelectorAll('[data-composer-card]'), ...buttons])
     }
 
     const schedule = (): void => {
@@ -149,7 +144,7 @@ export function ComposerButtonSkins({ surface, tint }: {
       portals.disconnect()
       window.clearInterval(poll)
       document.removeEventListener('click', onClick, true)
-      resizeObserver?.disconnect()
+      targets.disconnect()
       window.removeEventListener('resize', schedule)
       for (const [button, previous] of hiddenRef.current) {
         if (button.isConnected) {

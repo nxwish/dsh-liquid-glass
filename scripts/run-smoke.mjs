@@ -16,6 +16,7 @@ await build({
   format: 'esm',
   outfile,
   external: ['jsdom'],
+  alias: { '@deepseek-ai/dsh-client-ui-primitives/client': resolve(root, 'scripts/mock-primitives.tsx') },
   jsx: 'automatic',
   loader: { '.css': 'text' },
   define: { 'process.env.NODE_ENV': '"development"' },

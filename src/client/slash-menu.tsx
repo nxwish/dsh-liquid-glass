@@ -14,7 +14,7 @@ import {
   GlassMenuItem,
   GlassMenuTrigger,
 } from '../../vendor/liquid-glass/glass-menu'
-import { ChevronRightIcon, FileIcon, FolderIcon, LayersIcon } from './icons'
+import { IconChevronRightOutlineRegular as ChevronRightIcon, ReferenceIconRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useGlassSettings } from './settings'
 
 type Candidate = {
@@ -61,9 +61,7 @@ function optionId(source: string, index: number): string {
 
 function CandidateGlyph({ icon }: { icon: NonNullable<Candidate['icon']> }) {
   if (typeof icon === 'string') {
-    if (icon === 'folder') return <FolderIcon />
-    if (icon === 'session') return <LayersIcon />
-    return <FileIcon />
+    return <ReferenceIconRegular kind={icon} size={14} />
   }
   const Icon = icon
   return <Icon size={14} />
@@ -96,6 +94,7 @@ export function SlashMenu({ menu, headers, onPick, onHover, onCrumb, onDismiss, 
     }
   }, [highlight])
 
+  const anchor = useRef<HTMLSpanElement>(null)
   const controller = useMemo(() => createMenuController(), [])
   const wasOpen = useRef(false)
   useEffect(() => {
@@ -106,8 +105,32 @@ export function SlashMenu({ menu, headers, onPick, onHover, onCrumb, onDismiss, 
 
   if (!state.open) return null
 
-  const composer = document.querySelector<HTMLElement>('[data-composer-card]')
+  const composer = anchor.current?.closest<HTMLElement>('[data-composer-card]') ?? document.querySelector<HTMLElement>('[data-composer-card]')
   const width = composer?.getBoundingClientRect().width ?? 0
+
+  const pick = (source: string, index: number) => {
+    const owner = anchor.current?.closest('[data-composer-card]') ?? composer
+    const editor = owner?.querySelector<HTMLElement>('[data-composer-input][contenteditable="true"]')
+    const before = editor?.querySelector('[data-composer-command]')
+    onPick(source, index)
+    if (!editor) return
+    // Lexical mounts a command as a non-editable inline node. Place the caret
+    // after that node, outside the decorator and before any trailing line break.
+    requestAnimationFrame(() => {
+      const chip = editor.querySelector('[data-composer-command]')
+      if (!editor.isConnected || !chip || chip === before || !chip.parentNode) return
+      if (document.activeElement !== document.body && document.activeElement !== editor &&
+          !document.activeElement?.closest('.lg-command-menu, .lg-command-anchor')) return
+      const selection = window.getSelection()
+      if (!selection || !selection.isCollapsed) return
+      editor.focus({ preventScroll: true })
+      const range = document.createRange()
+      range.setStartAfter(chip)
+      range.collapse(true)
+      selection.removeAllRanges()
+      selection.addRange(range)
+    })
+  }
 
   return (
     <GlassMenu
@@ -124,9 +147,10 @@ export function SlashMenu({ menu, headers, onPick, onHover, onCrumb, onDismiss, 
         className="lg-command-anchor"
         aria-hidden="true"
         tabIndex={-1}
-      />
+      ><span ref={anchor} /></GlassMenuTrigger>
       <GlassMenuContent
         className="lg-command-menu"
+        finalFocus="none"
         side="top"
         align="start"
         sideOffset={8}
@@ -195,7 +219,8 @@ export function SlashMenu({ menu, headers, onPick, onHover, onCrumb, onDismiss, 
                           aria-selected={active}
                           data-active={active ? '' : undefined}
                           className="lg-command-item"
-                          onSelect={() => { onPick(group.source, index) }}
+                          onMouseDown={(event) => { event.preventDefault() }}
+                          onSelect={() => { pick(group.source, index) }}
                           onMouseMove={active ? undefined : () => { onHover(group.source, index) }}
                         >
                           {item.icon !== undefined && (

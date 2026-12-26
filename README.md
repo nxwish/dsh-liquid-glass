@@ -2,7 +2,7 @@
 
 DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
 [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs)（`bilalgursen/liquid-glass`），
-组件文件原样保存在 `vendor/liquid-glass/`，没有重写引擎或着色器。
+组件保存在 `vendor/liquid-glass/`。实时 WebGL 着色器保持不变，Windows 下通过 sRGB 画布一次性提交每个玻璃控件的画面。
 
 ## 安装
 
@@ -43,9 +43,14 @@ DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
 ## 主界面玻璃
 
 - 新会话按钮：宽侧栏时由官方 `GlassButton` 直接替换；收起状态保留 Harness 原按钮。
-- 输入卡片、右侧任务/环境面板、目标状态条和任务拆分面板由官方 `GlassCard` 承托
-  （面板内保留 Harness 自己的滚动和折叠逻辑）。目标状态条只承托原来的 bar 元素，不会把自己的
-  `GlassCard` 再识别成目标条，避免背板越叠越黑。
+- 工作区标题行的搜索、视图选项与添加工作区按钮保留 Harness 原生的 28px 透明图标按钮，不套玻璃底色与描边；浅色模式下不再出现三个多余的白框。
+- 输入卡片外层（composer seat）的原生渐变底色已去掉，输入框周围直接使用页面底色。
+- 输入卡片背景仍由官方 `GlassCard` 提供液态玻璃材质；前景卡片标记 `data-glass-skip`，让背板只
+  截取页面背景，不重复截入输入卡片自己的文字与按钮。打开模态弹窗时会暂时停放这块玻璃、退回
+  轻量 CSS 表面，关闭后自动恢复，避免弹窗和内部玻璃控件被再次截入背板。
+- 右侧任务/环境面板使用轻量 CSS 表面：半透明底色、内高光、描边与阴影由样式完成；目标状态条与
+  任务拆分面板恢复 Harness 原生样式。这些较大区域不再叠整块 WebGL `GlassCard`，面板内保留
+  Harness 自己的滚动和折叠逻辑。
 - 模型与推理菜单改为官方 `GlassMenu`，模型/推理等级沿用原有目录与 select；
   “智能体团队协作”作为一个可切换的 GlassMenu 行写回 Harness 的 agent-team 状态。
 - `/` 或 `+` 唤出的输入命令菜单替换为与输入卡片同宽的官方 `GlassCard` 菜单外壳，仍由 Harness 的
@@ -56,8 +61,9 @@ DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
 - 权限访问模式的确认弹窗使用官方 `GlassDialogFooter` + `GlassDialogClose`：取消与主要操作等宽，
   确认按钮为 `solid` 主按钮并带底色，不再套一层按钮组玻璃。
 - 官方弹窗的遮罩避开 Windows 标题栏（跟随 `--dsh-frame-chrome-top`），与 Harness 原生模态一致。
-- 设置弹窗由官方 `GlassCard` 背板承托，内部分组卡片透明化以共用同一块玻璃；开关替换为官方
-  `Switch`，下拉选择替换为官方 `GlassSelect`（保留 Harness 的设置 id 和写回逻辑）。
+- 设置弹窗使用纯 CSS 面板，分组卡片保留 Harness 原底色；面板与遮罩均不带 `backdrop-filter`，
+  也不再在背后放整页快照式的 `GlassCard`。开关替换为官方 `Switch`，下拉选择替换为官方
+  `GlassSelect`（保留 Harness 的设置 id 和写回逻辑）。
 - 插件管理页等 Harness 页面中的开关同样由同一套官方 `Switch` 皮肤覆盖。
 - 插件管理页和自动化任务页的页面头部操作按钮改用官方 `GlassButton` 皮肤，原按钮仍负责实际动作。
 - 插件页右上角的“添加插件”拆成两个独立玻璃按钮；下拉由官方 `GlassPopover` 呈现，“让 Agent
@@ -77,13 +83,18 @@ DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
   `icon.src` 渲染原图标，父级子菜单触发器继续显示 Harness 的 keyed icon。
 - 新会话/输入区的 Agent 预设选择器改为官方 `GlassMenu` 单选菜单，预选项名称与描述保留，选中的预设
   继续走 Harness 的 `select` 状态机。
+- Agent 预设胶囊沿用原按钮的 8px 内边距、4px 间距和 14px 箭头，并允许文字在窄宽度下省略；
+  悬浮入口的层级低于 Harness 弹窗遮罩，设置等弹窗打开时不再显示在其上方。
 - `/` 命令菜单改为官方 `GlassMenu`：通过控制器以 `focus: none` 打开，输入框继续拥有键盘与候选过滤，
   菜单宽度跟随输入卡片；候选仍由 Harness 的 slash 状态机驱动。
 - 全站字体切换为 Liquid Glass 文档同款：正文 `Geist`、代码 `Geist Mono`，展示字体 `Cal Sans`。
 - 液态玻璃控制台的 tab 栏移到面板下方，节省顶部空间。
 - 设置右侧面板的“液态玻璃”页改为与其他设置页一致的纵向布局：页标题、分组标题、卡片依次排列，
   外观、主题、关于直接向下滚动，不再放底部 tab 栏或重复的副标题；关于区只保留来源信息和恢复默认。
+- 设置弹窗的遮罩只拦截点击，不再绘制压暗与 backdrop-filter；下方轻量表面保持稳定，不会随
+  悬停设置项触发整页重新合成或青色残影。
 - 着色滑杆同时作用于控制台里的官方组件和这些轻量表面；模糊滑杆控制官方组件的磨砂强度。
+- 会话统计与单轮用量的锚定弹窗也是轻量玻璃表面：底色、斜向高光、内高光和描边加在真正浮出的对话框面板上，内层明细列表保持无框透明。
 - 减少透明系统偏好下 CSS 表面会提高底色不透明度；Harness 菜单沿用自带的材质层。
 - 最后一个模态关闭后会让玻璃引擎重新读取被遮罩压暗之前的页面：除了给 GlassLayer 的 host 发
   `glass-measure`，也会使 GlassMenu / GlassPopover 等由 GlassPopup 绘制的触发器一起失效重绘。

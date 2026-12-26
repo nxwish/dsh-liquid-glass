@@ -3268,11 +3268,11 @@ function createPointerDriver(options) {
   }
   function reducedMotion(from, to, isFade) {
     const duration2 = isFade ? reducedFade : reducedSettle;
-    const ease6 = (t) => 1 - (1 - t) ** 3;
+    const ease5 = (t) => 1 - (1 - t) ** 3;
     return {
       duration: duration2,
       easing: "cubic-bezier(0.33, 1, 0.68, 1)",
-      extentAt: (elapsed) => from + (to - from) * ease6(Math.min(1, elapsed / duration2))
+      extentAt: (elapsed) => from + (to - from) * ease5(Math.min(1, elapsed / duration2))
     };
   }
   function stopAnimation() {
@@ -3588,13 +3588,13 @@ function createPointerDriver(options) {
         dispatch({ type: "nudge", time: performance.now() });
       }
     },
-    relayout(immediate, fallback7) {
+    relayout(immediate, fallback6) {
       const points = options.config().snapPoints;
       if (closing || targetId === null || state.phase === "dragging" || state.phase === "pending") {
         return writeTranslate(shown);
       }
       const kept = points.findIndex((point2) => point2.id === targetId);
-      const wanted = points.findIndex((point2) => point2.id === fallback7);
+      const wanted = points.findIndex((point2) => point2.id === fallback6);
       const index = kept >= 0 ? kept : wanted >= 0 ? wanted : nearestIndex(
         points.map((point2) => point2.extent),
         shown
@@ -3999,13 +3999,13 @@ function createScrollSnapDriver(options) {
         );
       }
     },
-    relayout(_immediate, fallback7) {
+    relayout(_immediate, fallback6) {
       if (closing || touching) {
         return;
       }
       const points = options.config().snapPoints;
       const kept = points.findIndex((point2) => point2.id === targetId);
-      const wanted = points.findIndex((point2) => point2.id === fallback7);
+      const wanted = points.findIndex((point2) => point2.id === fallback6);
       const index = kept >= 0 ? kept : wanted >= 0 ? wanted : nearestIndex(
         points.map((point2) => point2.extent),
         scrollExtent()
@@ -4692,6 +4692,28 @@ var init_sheet_presentation = __esm({
   }
 });
 
+// vendor/liquid-glass/present.ts
+function presentGlass(ctx, source, x, y, width, height, targetY) {
+  ctx.save();
+  try {
+    ctx.globalCompositeOperation = "copy";
+    ctx.drawImage(source, x, y, width, height, x, targetY, width, height);
+  } finally {
+    ctx.restore();
+  }
+}
+var outputOptions;
+var init_present = __esm({
+  "vendor/liquid-glass/present.ts"() {
+    "use strict";
+    outputOptions = {
+      colorSpace: "srgb",
+      desynchronized: false,
+      willReadFrequently: typeof navigator !== "undefined" && navigator.platform.startsWith("Win")
+    };
+  }
+});
+
 // vendor/liquid-glass/engine.ts
 function stepSpring(s, target, { omega, zeta }, dt) {
   const d = s.x - target;
@@ -4741,6 +4763,7 @@ function createEngine() {
   const glCanvas = document.createElement("canvas");
   const gl = glCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
+  if ("drawingBufferColorSpace" in gl) gl.drawingBufferColorSpace = "srgb";
   const compile2 = (type, src) => {
     const s = gl.createShader(type);
     if (!s) return null;
@@ -5013,10 +5036,10 @@ function createEngine() {
   };
   const sent = [];
   const names3 = [];
-  const sizes6 = [];
+  const sizes5 = [];
   const set = (name, a, b, c, d) => {
     names3.push(name);
-    sizes6.push(b === void 0 ? 1 : c === void 0 ? 2 : d === void 0 ? 3 : 4);
+    sizes5.push(b === void 0 ? 1 : c === void 0 ? 2 : d === void 0 ? 3 : 4);
     sent.push(a, b ?? 0, c ?? 0, d ?? 0);
   };
   const send = () => {
@@ -5032,9 +5055,9 @@ function createEngine() {
       if (!h) held3.set(names3[i], h = [a, b, c, d]);
       else [h[0], h[1], h[2], h[3]] = [a, b, c, d];
       const to = u(names3[i]);
-      if (sizes6[i] === 1) gl.uniform1f(to, a);
-      else if (sizes6[i] === 2) gl.uniform2f(to, a, b);
-      else if (sizes6[i] === 3) gl.uniform3f(to, a, b, c);
+      if (sizes5[i] === 1) gl.uniform1f(to, a);
+      else if (sizes5[i] === 2) gl.uniform2f(to, a, b);
+      else if (sizes5[i] === 3) gl.uniform3f(to, a, b, c);
       else gl.uniform4f(to, a, b, c, d);
     }
   };
@@ -5438,10 +5461,14 @@ function createEngine() {
     if (box !== on2.box) {
       on2.box = box;
       const st = v.canvas.style;
-      st.left = `${m.left}px`;
-      st.top = `${m.top}px`;
-      st.width = `${m.width}px`;
-      st.height = `${m.height}px`;
+      const host2 = v.canvas.parentElement;
+      const fit = host2 !== null && host2.hasAttribute("data-glass-fit");
+      const width = fit ? host2.clientWidth : 0;
+      const height = fit ? host2.clientHeight : 0;
+      st.left = width ? `${100 * m.left / width}%` : `${m.left}px`;
+      st.top = height ? `${100 * m.top / height}%` : `${m.top}px`;
+      st.width = width ? `${100 * m.width / width}%` : `${m.width}px`;
+      st.height = height ? `${100 * m.height / height}%` : `${m.height}px`;
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const devW = Math.max(2, Math.round(m.width * dpr));
@@ -5491,7 +5518,7 @@ function createEngine() {
         }
       }
     }
-    sent.length = names3.length = sizes6.length = 0;
+    sent.length = names3.length = sizes5.length = 0;
     const clear = r ? clamp3((1 - (m.face?.kitLight ?? r.frost)) / 0.4) : 0;
     const mirror = m.strength * Math.max(0, m.tune?.mirror ?? 1) * clear;
     const faceLit = !!m.face && m.face.kitLight === void 0;
@@ -5812,11 +5839,9 @@ function createEngine() {
       gl.scissor(only.x, devH - only.y - only.h, only.w, only.h);
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    v.ctx.clearRect(0, 0, devW, devH);
-    if (only) {
-      gl.disable(gl.SCISSOR_TEST);
-      v.ctx.drawImage(glCanvas, only.x, glCanvas.height - devH + only.y, only.w, only.h, only.x, only.y, only.w, only.h);
-    } else v.ctx.drawImage(glCanvas, 0, glCanvas.height - devH, devW, devH, 0, 0, devW, devH);
+    if (only) gl.disable(gl.SCISSOR_TEST);
+    const { x, y, w, h } = only ?? { x: 0, y: 0, w: devW, h: devH };
+    presentGlass(v.ctx, glCanvas, x, glCanvas.height - devH + y, w, h, y);
     v.drawn?.();
   };
   const drivers = /* @__PURE__ */ new Set();
@@ -6185,7 +6210,7 @@ function createEngine() {
     attributes: true,
     attributeFilter: ["class", "data-theme", "style"]
   });
-  new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ["data-theme"], subtree: true });
+  new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ["data-theme", "data-ds-dark-theme"], subtree: true });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", invalidateAll);
   window.addEventListener("resize", invalidateAll, { passive: true });
   glCanvas.addEventListener("webglcontextlost", () => {
@@ -6269,6 +6294,7 @@ var FACE_REACH, GLOW, MIRROR, GLOW_SMALL, GLOW_BRIEF, MORPH_GLOW, MORPH_GLOW_SMA
 var init_engine = __esm({
   "vendor/liquid-glass/engine.ts"() {
     "use strict";
+    init_present();
     FACE_REACH = 84;
     GLOW = {
       /** One press, at the centre of the light. Presses that land before the last has faded add up, to `stack` presses at most. */
@@ -7881,6 +7907,7 @@ async function createRuntime() {
   const context2 = glCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   if (!context2) throw new Error("WebGL2 is not available");
   const gl = context2;
+  if ("drawingBufferColorSpace" in gl) gl.drawingBufferColorSpace = "srgb";
   let glW = 0;
   let glH = 0;
   let at;
@@ -8185,8 +8212,7 @@ async function createRuntime() {
     block[at.uFgHide] = u.fgHide;
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, block);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    v.ctx.clearRect(0, 0, v.devW, v.devH);
-    v.ctx.drawImage(glCanvas, 0, 0, v.devW, v.devH, 0, 0, v.devW, v.devH);
+    presentGlass(v.ctx, glCanvas, 0, 0, v.devW, v.devH, 0);
   }
   function render(v, refresh) {
     const t0 = performance.now();
@@ -8289,7 +8315,7 @@ async function createRuntime() {
     async createView(canvas, spec, onGone) {
       const view2 = {
         canvas,
-        ctx: canvas.getContext("2d", { willReadFrequently: false }),
+        ctx: canvas.getContext("2d", outputOptions),
         spec,
         onGone,
         bgCanvas: makeLayer(),
@@ -8341,6 +8367,7 @@ var GONE_AFTER, SHADER_DPR_REF, QUAD, VERTEX4, FRAGMENT4, UNIFORMS, runtime;
 var init_runtime = __esm({
   "vendor/liquid-glass/controls/glass/runtime.ts"() {
     "use strict";
+    init_present();
     init_engine();
     init_tokens();
     GONE_AFTER = 1e3;
@@ -8797,8 +8824,8 @@ var GLASS_PRESETS = GLASS_ACCENTS.map((id) => ({
 var HEX_COLOR_PATTERN = "^#[0-9a-fA-F]{6}$";
 var HEX_COLOR = new RegExp(HEX_COLOR_PATTERN);
 var STORAGE_KEY = "dsh.liquid-glass.settings.v2";
-var clampInteger = (value, minimum, maximum, fallback7) => {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback7;
+var clampInteger = (value, minimum, maximum, fallback6) => {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback6;
   return Math.min(maximum, Math.max(minimum, Math.round(value)));
 };
 var normalizeHexColor = (value) => {
@@ -10283,7 +10310,7 @@ function createTypeahead(timeout = 500) {
 init_dev_stub();
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/foundation/focus/collection.js
-var orientationOf = (value, fallback7) => value === "horizontal" || value === "vertical" ? value : fallback7;
+var orientationOf = (value, fallback6) => value === "horizontal" || value === "vertical" ? value : fallback6;
 function stepFor(key, orientation2, rtl) {
   if (orientation2 === "both") {
     return radioStep(key, rtl) ?? (key === "Home" ? "first" : key === "End" ? "last" : void 0);
@@ -11162,7 +11189,7 @@ var filtering = { data: filterData, matches: itemMatches };
 function createFilteredListbox(config) {
   return createListboxEngine(config, filtering);
 }
-function filterAttribute(modes, fallback7) {
+function filterAttribute(modes, fallback6) {
   return (attribute) => {
     if (attribute === null) {
       return void 0;
@@ -11170,7 +11197,7 @@ function filterAttribute(modes, fallback7) {
     if (attribute === "false") {
       return false;
     }
-    return modes.includes(attribute) ? attribute : fallback7;
+    return modes.includes(attribute) ? attribute : fallback6;
   };
 }
 
@@ -12317,7 +12344,7 @@ function stepOnGrid(value, move, range) {
 }
 function scrubTo(value, range, {
   snap = true,
-  ease: ease6
+  ease: ease5
 } = {}) {
   let nearest;
   const threshold = range.snap?.threshold ?? 0;
@@ -12332,11 +12359,11 @@ function scrubTo(value, range, {
     return { value: snapToStep(value, range), point: void 0 };
   }
   const point = clamp(nearest, range.min, range.max);
-  if (!ease6 || !(threshold > 0)) {
+  if (!ease5 || !(threshold > 0)) {
     return { value: point, point };
   }
   const closeness = 1 - Math.abs(point - value) / threshold;
-  const pull = ease6 === true ? closeness : ease6(closeness);
+  const pull = ease5 === true ? closeness : ease5(closeness);
   return {
     value: clamp(value + (point - value) * pull, range.min, range.max),
     point
@@ -12523,13 +12550,13 @@ function watchMoves(wake, popup) {
   if (!wakers.size) {
     unlisten = listen2();
   }
-  const sizes6 = typeof ResizeObserver == "function" ? new ResizeObserver(wake) : void 0;
+  const sizes5 = typeof ResizeObserver == "function" ? new ResizeObserver(wake) : void 0;
   if (popup) {
-    sizes6?.observe(popup);
+    sizes5?.observe(popup);
   }
-  wakers.set(wake, sizes6 && popup);
+  wakers.set(wake, sizes5 && popup);
   return () => {
-    sizes6?.disconnect();
+    sizes5?.disconnect();
     wakers.delete(wake);
     if (wakers.size) {
       return;
@@ -14105,7 +14132,7 @@ function createPopupLayer(options) {
     }
     const settle = () => {
       off();
-      clearTimeout(fallback7);
+      clearTimeout(fallback6);
       setTimeout(() => {
         const active22 = activeElement();
         if (!active22 || active22 === el.ownerDocument.body) {
@@ -14114,7 +14141,7 @@ function createPopupLayer(options) {
       });
     };
     const off = on(window, "pointerup", settle, { capture: true });
-    const fallback7 = setTimeout(settle, 1e3);
+    const fallback6 = setTimeout(settle, 1e3);
   });
   function returnChain(el, take, from = upstream, strict = false) {
     const inherited = () => from(take, strict);
@@ -15518,11 +15545,11 @@ init_env();
 var loading;
 var load = () => loading ??= Promise.resolve().then(() => (init_sheet_presentation(), sheet_presentation_exports));
 var matches = (query) => isBrowser && matchMedia(query).matches;
-function createPresentation(store, layer, setting, fallback7, dismissal) {
+function createPresentation(store, layer, setting, fallback6, dismissal) {
   const resolve = () => {
     const value2 = setting();
     const phone = value2 === "auto" && matches("(max-width: 640px) and (pointer: coarse)");
-    return value2 === "sheet" || phone ? "sheet" : fallback7;
+    return value2 === "sheet" || phone ? "sheet" : fallback6;
   };
   const open = () => store.set({ presentation: resolve() });
   const value = setting();
@@ -15575,7 +15602,7 @@ function createPresentation(store, layer, setting, fallback7, dismissal) {
     }
   };
 }
-var sheetModal = (presentation, setting, fallback7) => setting ?? (presentation === "sheet" ? true : fallback7);
+var sheetModal = (presentation, setting, fallback6) => setting ?? (presentation === "sheet" ? true : fallback6);
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/foundation/lists/item-icon.js
 init_dev_stub();
@@ -15943,9 +15970,9 @@ function createHoverIntent(options) {
 }
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/foundation/popups/popup-features.js
-function contentAnchor(el, setting, fallback7) {
+function contentAnchor(el, setting, fallback6) {
   if (typeof setting !== "string") {
-    return setting ?? fallback7();
+    return setting ?? fallback6();
   }
   const root = el.getRootNode();
   const own = root === el.ownerDocument ? null : root.querySelector(setting);
@@ -21355,9 +21382,9 @@ function carried(primitive, instance, options) {
   const state = instance.get();
   const defaults3 = {};
   for (const key in state) {
-    const fallback7 = `default${key[0].toUpperCase()}${key.slice(1)}`;
-    if (fallback7 in schema && options[key] === void 0) {
-      defaults3[fallback7] = state[key];
+    const fallback6 = `default${key[0].toUpperCase()}${key.slice(1)}`;
+    if (fallback6 in schema && options[key] === void 0) {
+      defaults3[fallback6] = state[key];
     }
   }
   return defaults3;
@@ -21862,13 +21889,13 @@ function sheetViewport(popup, render) {
 function Connected({
   primitive,
   controller,
-  fallback: fallback7,
+  fallback: fallback6,
   children
 }) {
   const nearest = useNearest(primitive);
   const handle = useControllerTarget(controller, nearest);
   if (!handle) {
-    return fallback7();
+    return fallback6();
   }
   return controller ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(HandleScope, { handle, children }) : children;
 }
@@ -22213,6 +22240,7 @@ var import_react6 = require("react");
 var import_react4 = require("react");
 
 // vendor/liquid-glass/glass-layer.tsx
+init_present();
 var import_react3 = require("react");
 
 // vendor/liquid-glass/dom-snapshot.ts
@@ -22344,13 +22372,13 @@ function drawFitted(ctx, source, sw, sh, box, radius, style) {
 }
 var svgCache = /* @__PURE__ */ new WeakMap();
 var svgTaints = false;
-function drawSvg(ctx, svg4, color, box, onStale, cacheKey) {
+function drawSvg(ctx, svg3, color, box, onStale, cacheKey) {
   if (svgTaints) return;
   const key = `${color}|${cacheKey}|${Math.round(box.w)}x${Math.round(box.h)}`;
-  let entry = svgCache.get(svg4);
+  let entry = svgCache.get(svg3);
   if (!entry || entry.key !== key) {
-    const clone = svg4.cloneNode(true);
-    const originals = [svg4, ...svg4.querySelectorAll("*")];
+    const clone = svg3.cloneNode(true);
+    const originals = [svg3, ...svg3.querySelectorAll("*")];
     const clones = [clone, ...clone.querySelectorAll("*")];
     originals.forEach((original, i) => {
       const style = getComputedStyle(original);
@@ -22367,7 +22395,7 @@ function drawSvg(ctx, svg4, color, box, onStale, cacheKey) {
     const image = new Image();
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
     entry = { key, image };
-    svgCache.set(svg4, entry);
+    svgCache.set(svg3, entry);
   }
   if (!isLoaded(entry.image, onStale)) return;
   if (isClean(entry.image)) ctx.drawImage(entry.image, box.x, box.y, box.w, box.h);
@@ -22537,7 +22565,7 @@ function fillGradient(ctx, gradient, w, h) {
 }
 function paintBackgrounds(ctx, style, area, bounds2, onStale) {
   const images = imagesOf(style);
-  const sizes6 = splitTop(style.backgroundSize, ",");
+  const sizes5 = splitTop(style.backgroundSize, ",");
   const positions = splitTop(style.backgroundPosition, ",");
   const repeats = splitTop(style.backgroundRepeat, ",");
   for (let n = images.length - 1; n >= 0; n--) {
@@ -22552,7 +22580,7 @@ function paintBackgrounds(ctx, style, area, bounds2, onStale) {
       tw = source.naturalWidth;
       th = source.naturalHeight;
     }
-    const size = sizes6[n % sizes6.length] ?? "auto";
+    const size = sizes5[n % sizes5.length] ?? "auto";
     if (size === "cover" || size === "contain") {
       const k = (size === "cover" ? Math.max : Math.min)(area.w / tw, area.h / th);
       tw *= k;
@@ -23434,7 +23462,7 @@ function GlassLayer({
   (0, import_react3.useEffect)(() => {
     const canvas = canvasRef.current;
     const host2 = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     const engine2 = disabled ? null : getGlassEngine();
     if (!canvas || !host2 || !ctx || !engine2) return;
     const clear = material === "clear";
@@ -24244,6 +24272,7 @@ function GlassCard({ children, material = "clear", surface: ownSurface, tintAmou
 }
 
 // vendor/liquid-glass/glass-popup.tsx
+init_present();
 var import_react5 = require("react");
 init_engine();
 var import_jsx_runtime7 = require("react/jsx-runtime");
@@ -24984,7 +25013,7 @@ function createMorph(matchWidth, opening, from) {
   };
   const setTrigger = (canvas) => {
     const el = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     engine2 = getGlassEngine();
     if (!canvas || !el || !ctx || !engine2) return () => {
     };
@@ -25317,6 +25346,7 @@ function createMorph(matchWidth, opening, from) {
     };
     addEventListener("keydown", onKey, { capture: true });
     addEventListener("pointerdown", onPointer, { capture: true });
+    el.addEventListener("glass-measure", dirty);
     el.addEventListener("pointerdown", onGate, { capture: true });
     addEventListener("pointerup", onRelease, { capture: true });
     addEventListener("pointercancel", onRelease, { capture: true });
@@ -25345,6 +25375,7 @@ function createMorph(matchWidth, opening, from) {
     return () => {
       removeEventListener("keydown", onKey, { capture: true });
       removeEventListener("pointerdown", onPointer, { capture: true });
+      el.removeEventListener("glass-measure", dirty);
       el.removeEventListener("pointerdown", onGate, { capture: true });
       removeEventListener("pointerup", onRelease, { capture: true });
       removeEventListener("pointercancel", onRelease, { capture: true });
@@ -25373,7 +25404,7 @@ function createMorph(matchWidth, opening, from) {
   let panelPage = null;
   const setPanel = (canvas, hold, cardShadow) => {
     const el = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     if (!canvas || !el || !ctx) return () => {
     };
     const e = getGlassEngine();
@@ -25598,10 +25629,10 @@ function GlassMenuItem({ className = "", ...rest2 }) {
 function GlassMenuRadioGroup({ className = "", ...rest2 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MenuRadioGroup, { className: `flex flex-col ${className}`, ...rest2 });
 }
-function GlassMenuRadioItem({ children, className = "", ...rest2 }) {
+function GlassMenuRadioItem({ children, indicator, className = "", ...rest2 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(MenuRadioItem, { "data-glass-item": "", className: `${ROW} ${className}`, ...rest2, children: [
     children,
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MenuItemIndicator, { className: "ml-auto pl-4", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "aria-hidden": true, className: "block size-2 rounded-full bg-current" }) })
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MenuItemIndicator, { className: "ml-auto pl-4", children: indicator ?? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "aria-hidden": true, className: "block size-2 rounded-full bg-current" }) })
   ] });
 }
 function GlassMenuGroup({ className = "", ...rest2 }) {
@@ -25976,10 +26007,11 @@ function fieldOf() {
   if (field !== void 0) return field;
   field = null;
   const canvas = document.createElement("canvas");
-  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+  const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   const picture = document.createElement("canvas");
   const ctx = picture.getContext("2d");
   if (!gl || !ctx) return null;
+  if ("drawingBufferColorSpace" in gl) gl.drawingBufferColorSpace = "srgb";
   const compile2 = (type, source) => {
     const shader = gl.createShader(type);
     if (!shader) return null;
@@ -27214,8 +27246,10 @@ var WaveRenderer = class {
       alpha: this.alpha,
       depth: false,
       stencil: false,
-      preserveDrawingBuffer: false
+      // The window recorder may sample between compositor submissions.
+      preserveDrawingBuffer: true
     });
+    if (gl && "drawingBufferColorSpace" in gl) gl.drawingBufferColorSpace = "srgb";
     this.ok = !!gl;
     this.gl = gl;
     if (!gl) {
@@ -28183,6 +28217,10 @@ function turnBehindWave({ point, keep: keep2, under, span, above: above2, work, 
         unname(unnamed);
       }
     });
+    const releaseCaption = holdWindowsCaption();
+    vt.ready.then(() => {
+      requestAnimationFrame(releaseCaption);
+    }, releaseCaption);
     transition = vt;
     vt.finished.catch(() => {
     }).then(settle);
@@ -28214,7 +28252,7 @@ function turnBehindWave({ point, keep: keep2, under, span, above: above2, work, 
     uncut();
     if (!renderer.lost) renderer.clear();
     canvas.remove();
-    playing = false;
+    releaseSweep();
     giveBack();
   };
   Promise.all([work, wait2(plain2 ? 0 : S.gather)]).then(after).then(
@@ -28229,6 +28267,10 @@ function turnBehindWave({ point, keep: keep2, under, span, above: above2, work, 
   const farthest = over ? Math.max(...[over.left, over.right].flatMap((x) => [over.top, over.bottom].map((y) => Math.hypot(x - (over.left + over.width / 2), y - (over.top + over.height / 2))))) : 0;
   engine2.drive(() => {
     if (!playing) return false;
+    if (nextSweep && phase === "run") {
+      finish();
+      return false;
+    }
     const time = performance.now();
     let { gather, haze } = now2;
     if (plain2 && phase === "snap") {
@@ -28353,7 +28395,37 @@ function veilOf({ zone, along: along3, lag, center, sideways, far }) {
   });
   return { url, length, crest, read };
 }
+function holdWindowsCaption() {
+  if (!document.documentElement.hasAttribute("data-windows-titlebar")) return () => {
+  };
+  const selector = 'body > span[style*="--dsw-specific-sidebar-fill"][style*="--dsw-alias-label-primary"]';
+  const probe2 = document.querySelector(selector);
+  if (!probe2 || probe2.style.visibility !== "hidden" || probe2.style.position !== "fixed") return () => {
+  };
+  const style = getComputedStyle(probe2);
+  const hold = document.createElement("style");
+  hold.textContent = `${selector} { background-color: ${style.backgroundColor} !important; color: ${style.color} !important; }`;
+  document.head.append(hold);
+  return () => hold.remove();
+}
 var playing = false;
+var nextSweep;
+function playLatestSweep(options) {
+  if (playing || nextSweep) {
+    nextSweep = options;
+    return;
+  }
+  if (!sweepPage(options)) options.change();
+}
+function releaseSweep() {
+  playing = false;
+  if (!nextSweep) return;
+  requestAnimationFrame(() => {
+    const options = nextSweep;
+    nextSweep = void 0;
+    if (options) playLatestSweep(options);
+  });
+}
 var canSweep = () => typeof document !== "undefined" && !document.hidden && typeof document.startViewTransition === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 var leanAround = (at, span, keep2, above2) => leanPage(at, { span: span ?? Math.min(innerWidth, innerHeight), keep: keep2, soft: roomOf(keep2), above: above2, skip: keep2 && ((element) => element === keep2) });
 var roomOf = (keep2) => {
@@ -28544,6 +28616,10 @@ function sweepPage({ at: point, keep: keep2, under = keep2, span, above: above2,
       late = !await Promise.race([changed.then(() => true, () => true), wait2(FREEZE).then(() => false)]);
       if (!late) unname(unnamed);
     });
+    const releaseCaption = holdWindowsCaption();
+    vt.ready.then(() => {
+      requestAnimationFrame(releaseCaption);
+    }, releaseCaption);
     transition = vt;
     vt.finished.catch(() => {
     }).then(settle);
@@ -28616,7 +28692,7 @@ function sweepPage({ at: point, keep: keep2, under = keep2, span, above: above2,
     sunk.end();
     transition?.skipTransition();
     canvas.remove();
-    playing = false;
+    releaseSweep();
     if (pressed) {
       pressed.inert = false;
       if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true });
@@ -28633,6 +28709,10 @@ function sweepPage({ at: point, keep: keep2, under = keep2, span, above: above2,
   );
   engine2.drive(() => {
     if (!playing) return false;
+    if (nextSweep && phase === "run") {
+      finish();
+      return false;
+    }
     const time = performance.now();
     let { gather, haze, progress, strength } = now2;
     let crest = { along: 0, ring: 0 };
@@ -28684,44 +28764,9 @@ function sweepPage({ at: point, keep: keep2, under = keep2, span, above: above2,
   });
   return true;
 }
-var slideOf = (el) => el.closest("[data-glass-value]") ?? el;
-function sweepFrom(pressed, from = SWEEP.from) {
-  const control = slideOf(pressed);
-  const box = control.getBoundingClientRect();
-  const ended = from === "center" && control.matches('[data-glass-value], [role="slider"]');
-  const middle = { x: ended ? box.right - box.height / 2 : box.left + box.width / 2, y: box.top + box.height / 2 };
-  let above2 = 0;
-  for (const marked of document.querySelectorAll("[data-sweep-above]")) above2 = Math.max(above2, marked.getBoundingClientRect().bottom);
-  const over = above2 < middle.y ? above2 : 0;
-  const at = from === "top" ? { x: middle.x, y: over } : from === "bottom" ? { x: middle.x, y: innerHeight } : from === "left" ? { x: 0, y: middle.y } : from === "right" ? { x: innerWidth, y: middle.y } : middle;
-  const reach = from === "center" && above2 < middle.y ? (middle.y - above2) / GATHER.reach : Infinity;
-  const under = ended && control.querySelector('[data-glass-slide="disc"]') || control;
-  return { at, keep: control.closest("[data-sweep-keep]") ?? control, under, span: Math.min(innerWidth, innerHeight, reach), above: over, from };
-}
 
 // vendor/liquid-glass/glass-action-button.tsx
 var import_jsx_runtime10 = require("react/jsx-runtime");
-var sizes2 = {
-  sm: { host: "h-8 pl-4 text-[13px]", drop: "size-8 [&_svg]:size-3.5", apart: 52, merged: 30, cap: 32 },
-  md: { host: "h-10 pl-5 text-sm", drop: "size-10 [&_svg]:size-4", apart: 65, merged: 36, cap: 40 },
-  lg: { host: "h-12 pl-6 text-[15px]", drop: "size-12 [&_svg]:size-[18px]", apart: 78, merged: 42, cap: 48 }
-};
-var MERGED_SHIFT = 3;
-var fallback3 = {
-  // Text follows the glass's own tone once it draws, so it reads on any backdrop.
-  clear: "border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900",
-  tinted: ""
-};
-var LETTER2 = { duration: 0.25, gap: 0.01 };
-var RISE = 0.25;
-var CHECK = 0.54;
-var SUCCESS_WAIT = 0.6;
-var LETTERS_CSS = `
-@keyframes glass-letter{from{opacity:0;filter:blur(10px) brightness(0)}}
-[data-glass-letter]{animation:glass-letter var(--glass-letter-time,.4s) var(--glass-letter-ease,ease-out) both;animation-delay:calc(var(--glass-c,0) * .01s)}
-@keyframes glass-fade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){[data-glass-letter]{animation:glass-fade .15s ease-out both}}
-`;
 var fade = (to) => `linear-gradient(${to},transparent,#000 8px,#000 calc(100% - 8px),transparent)`;
 var LABEL_MASK = {
   maskImage: `${fade("to right")},${fade("to bottom")}`,
@@ -28729,151 +28774,6 @@ var LABEL_MASK = {
   WebkitMaskImage: `${fade("to right")},${fade("to bottom")}`,
   WebkitMaskComposite: "source-in"
 };
-var BEND = { scale: "var(--glass-bend, 1)" };
-var ease3 = "duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none";
-var svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-var Arrow = () => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("svg", { ...svg, strokeWidth: "2", children: [
-  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M4 12h14" }),
-  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "m11 5 7 7-7 7" })
-] });
-var Spinner = () => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("svg", { ...svg, strokeWidth: "2.5", "data-glass-spin": "", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M21 12a9 9 0 1 1-6.22-8.56" }) });
-var Check = () => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("svg", { ...svg, strokeWidth: "2.5", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { "data-glass-draw": "", d: "M4.5 12.75l6 6 9-13.5" }) });
-function GlassActionButton({
-  children,
-  onAction,
-  onActionError,
-  pendingLabel,
-  successLabel,
-  errorLabel,
-  resetAfter = 0,
-  resetKey,
-  icon: icon3,
-  sweep: sweep2 = false,
-  material = "clear",
-  surface,
-  size = "md",
-  tint,
-  className = "",
-  type = "button",
-  ...rest2
-}) {
-  const s = sizes2[size];
-  const glass = useGlassSurface(surface, tint === void 0 && !className.includes("--glass-tint") ? DEFAULT_SURFACE : "liquid");
-  const [state, setState] = (0, import_react8.useState)("idle");
-  const [failed, setFailed] = (0, import_react8.useState)(false);
-  const [touched2, setTouched] = (0, import_react8.useState)(false);
-  const [labelWidth, setLabelWidth] = (0, import_react8.useState)();
-  const [landed, setLanded] = (0, import_react8.useState)(0);
-  const sizer = (0, import_react8.useRef)(null);
-  const alive = (0, import_react8.useRef)(true);
-  const label2 = state === "pending" ? pendingLabel ?? children : state === "success" ? successLabel ?? children : failed ? errorLabel ?? children : children;
-  (0, import_react8.useEffect)(() => {
-    const el = sizer.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setLabelWidth(el.offsetWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  (0, import_react8.useEffect)(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  (0, import_react8.useEffect)(() => {
-    if (state !== "success" || !resetAfter) return;
-    const id = setTimeout(() => setState("idle"), resetAfter);
-    return () => clearTimeout(id);
-  }, [state, resetAfter]);
-  const runId = (0, import_react8.useRef)(0);
-  const release3 = (0, import_react8.useRef)(void 0);
-  const lastKey = (0, import_react8.useRef)(resetKey);
-  (0, import_react8.useEffect)(() => {
-    if (Object.is(lastKey.current, resetKey)) return;
-    lastKey.current = resetKey;
-    runId.current++;
-    release3.current?.();
-    setState("idle");
-    setFailed(false);
-  }, [resetKey]);
-  const press2 = (event) => {
-    if (state !== "idle") return event.preventDefault();
-    const host2 = event.currentTarget;
-    return new Promise((done) => {
-      release3.current = done;
-      run(host2);
-    });
-  };
-  const run = (host2) => {
-    const id = ++runId.current;
-    const current = () => alive.current && id === runId.current;
-    setTouched(true);
-    setFailed(false);
-    setState("pending");
-    const work = new Promise((done) => done(onAction()));
-    const land2 = () => {
-      if (!current()) return;
-      setState("success");
-      setLanded((n) => n + 1);
-      release3.current?.();
-    };
-    const fail = (error) => {
-      if (current()) {
-        setState("idle");
-        setFailed(true);
-        release3.current?.();
-      }
-      onActionError?.(error);
-    };
-    const turn = sweep2 === true ? {} : sweep2 || null;
-    if (!turn) return void work.then(land2, fail);
-    const change = () => {
-      if (!current()) return;
-      let turned;
-      (0, import_react_dom2.flushSync)(() => {
-        land2();
-        turned = turn.change?.();
-      });
-      return turned;
-    };
-    const from = sweepFrom(host2, turn.from);
-    if (material === "clear") from.under = null;
-    if (sweepPage({ ...from, colors: turn.colors, tune: turn.tune, work, change })) work.catch(fail);
-    else work.then(change, fail);
-  };
-  const swap = touched2 ? { "data-glass-in": "" } : {};
-  const spelled = typeof label2 === "string";
-  const entrance = !touched2 ? 0 : spelled ? LETTER2.duration + LETTER2.gap * Math.max(0, Array.from(label2).length - 1) : RISE;
-  const swollen = Math.max(entrance, touched2 ? CHECK : 0) + SUCCESS_WAIT;
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
-    Button,
-    {
-      type,
-      "data-glass-host": "",
-      "data-glass-tempo": "quick",
-      "data-state": state,
-      "aria-disabled": state !== "idle" || void 0,
-      pendingAnnouncement: "",
-      onClick: press2,
-      style: { paddingRight: s.merged },
-      className: `inline-flex shrink-0 cursor-pointer items-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-default data-disabled:cursor-not-allowed data-disabled:opacity-40 ${s.host} ${fallback3[material]} ${className}`,
-      ...rest2,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(GlassLayer, { material, surface: glass, tint, droplet: state === "idle" ? "apart" : "merged", pulse: landed, pulseHold: swollen }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("style", { href: "liquid-glass-letters", precedence: "default", children: LETTERS_CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { "aria-hidden": true, className: `relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease3}`, style: { width: labelWidth, ...LABEL_MASK, ...BEND }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { ref: sizer, className: "invisible absolute", children: label2 }),
-          spelled ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: Array.from(label2, (char, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { ...touched2 ? { "data-glass-letter": "" } : {}, style: { "--glass-c": i }, children: char }, i)) }, state) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { ...swap, children: label2 }, state)
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "aria-hidden": true, className: `shrink-0 transition-[width] ${ease3}`, style: { width: state === "idle" ? s.apart - s.merged : 0 } }),
-        state === "idle" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "aria-hidden": true, "data-glass-fallback": "", className: "pointer-events-none absolute inset-y-2 w-px bg-current opacity-20", style: { right: s.cap } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "aria-hidden": true, "data-glass-drop": "", className: `pointer-events-none absolute top-0 right-0 flex items-center justify-center transition-[translate] [&_svg]:shrink-0 ${ease3} ${s.drop}`, style: { ...BEND, translate: state === "idle" ? void 0 : `${-MERGED_SHIFT}px` }, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "flex", ...swap, children: state === "pending" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Spinner, {}) : state === "success" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Check, {}) : icon3 ?? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Arrow, {}) }, state) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "sr-only", children }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { role: "status", className: "sr-only", children: state === "pending" ? pendingLabel ?? "" : state === "success" ? successLabel ?? "" : failed ? errorLabel ?? "" : "" })
-      ]
-    }
-  );
-}
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/foundation/platform/layout.js
 var isTransformed = (style) => style.transform !== "none" || style.translate !== "none" || style.scale !== "none" || style.rotate !== "none";
@@ -29602,6 +29502,7 @@ function SegmentedControlItem({
 var SegmentedControlIndicator = parts2.Indicator;
 
 // vendor/liquid-glass/glass-lens.tsx
+init_present();
 var import_react9 = require("react");
 init_engine();
 var import_jsx_runtime12 = require("react/jsx-runtime");
@@ -29707,7 +29608,7 @@ function GlassLens({ value, orientation: orientation2, disabled = false, surface
   (0, import_react9.useEffect)(() => {
     const canvas = canvasRef.current;
     const root = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     const engine2 = disabled ? null : getGlassEngine();
     if (!canvas || !root || !ctx || !engine2) return;
     const reduced2 = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -30226,7 +30127,7 @@ var import_jsx_runtime13 = require("react/jsx-runtime");
 var TRACK = { pointerLight: false };
 var COVERED = "[[data-glass-over-text]&]:bg-neutral-100/90 [[data-glass-over-text]&]:backdrop-blur-[3px] dark:[[data-glass-over-text]&]:bg-neutral-900/90";
 var LABEL_OVER_TEXT = "[[data-glass-over-text]_&]:not-hover:text-neutral-600 dark:[[data-glass-over-text]_&]:not-hover:text-neutral-300";
-var sizes3 = {
+var sizes2 = {
   sm: "h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5",
   md: "h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4",
   lg: "h-10 px-4 text-sm gap-2 [&_svg]:size-4"
@@ -30275,7 +30176,7 @@ function GlassTabs({
             {
               value: o.value,
               "aria-label": o["aria-label"],
-              className: `relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes3[size]} ${frosted ? "text-neutral-900 dark:text-white" : selected ? "text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400" : `text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white ${LABEL_OVER_TEXT}`}`,
+              className: `relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes2[size]} ${frosted ? "text-neutral-900 dark:text-white" : selected ? "text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400" : `text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white ${LABEL_OVER_TEXT}`}`,
               children: [
                 selected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                   "span",
@@ -30298,6 +30199,7 @@ function GlassTabs({
 }
 
 // vendor/liquid-glass/glass-badge.tsx
+init_present();
 var import_react10 = require("react");
 init_engine();
 var import_jsx_runtime14 = require("react/jsx-runtime");
@@ -30310,7 +30212,7 @@ function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, className = 
   (0, import_react10.useEffect)(() => {
     const canvas = canvasRef.current;
     const host2 = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     const engine2 = getGlassEngine();
     if (!canvas || !host2 || !ctx || !engine2) return;
     let w = 0;
@@ -30537,6 +30439,7 @@ function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, className = 
 }
 
 // vendor/liquid-glass/glass-slide-to-confirm.tsx
+init_present();
 var import_react11 = require("react");
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/components/slider/slider-api.js
@@ -31508,20 +31411,20 @@ var POP_KICK_Y = 18.7;
 var DRAWN = 0.99;
 var DRAW = { omega: 13.4, zeta: 1 };
 var HOME = { omega: 22, zeta: 0.75 };
-var sizes4 = {
+var sizes3 = {
   sm: { host: "h-10 text-[13px] [&_svg]:size-4", thumb: "size-8", fill: "h-12 w-8", label: "left-10", copy: "left-9 h-10" },
   md: { host: "h-12 text-sm [&_svg]:size-[18px]", thumb: "size-10", fill: "h-14 w-10", label: "left-12", copy: "left-11 h-12" },
   lg: { host: "h-14 text-[15px] [&_svg]:size-5", thumb: "size-12", fill: "h-16 w-12", label: "left-14", copy: "left-[52px] h-14" },
   xl: { host: "h-24 text-[20px] [&_svg]:size-8", thumb: "size-[88px]", fill: "h-[104px] w-[88px]", label: "left-24", copy: "left-[92px] h-24" }
 };
-var svg2 = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" };
+var svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" };
 var CHEVRON = [9.5, 5.5, 16, 12, 9.5, 18.5];
-var CHECK2 = [4.5, 12.75, 10.5, 18.75, 19.5, 5.25];
+var CHECK = [4.5, 12.75, 10.5, 18.75, 19.5, 5.25];
 var markPath = (k) => {
-  const p = CHEVRON.map((from, i) => +lerp(from, CHECK2[i], k).toFixed(2));
+  const p = CHEVRON.map((from, i) => +lerp(from, CHECK[i], k).toFixed(2));
   return `M${p[0]} ${p[1]}L${p[2]} ${p[3]}L${p[4]} ${p[5]}`;
 };
-var Spinner2 = () => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { ...svg2, strokeWidth: "2.5", "data-glass-spin": "", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M21 12a9 9 0 1 1-6.22-8.56" }) });
+var Spinner = () => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { ...svg, strokeWidth: "2.5", "data-glass-spin": "", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M21 12a9 9 0 1 1-6.22-8.56" }) });
 function GlassSlideToConfirm({
   children,
   onConfirm,
@@ -31541,7 +31444,7 @@ function GlassSlideToConfirm({
   disabled = false,
   className = ""
 }) {
-  const s = sizes4[size];
+  const s = sizes3[size];
   const [state, setState] = (0, import_react11.useState)("idle");
   const [failed, setFailed] = (0, import_react11.useState)(false);
   const [value, setValue] = (0, import_react11.useState)(0);
@@ -31588,7 +31491,7 @@ function GlassSlideToConfirm({
   (0, import_react11.useEffect)(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     if (!root || !canvas || !ctx) return;
     const part = (name) => root.querySelector(`[data-glass-slide="${name}"]`);
     const track = part("track");
@@ -32325,9 +32228,9 @@ function GlassSlideToConfirm({
                   className: `absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] [[data-glass-moving]_&]:opacity-0`
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "mark", className: `relative flex ${mirror ? MARK_GLOW : ""}`, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "glyph", className: "flex", children: icon3 ?? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { ...svg2, strokeWidth: "2.25", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { "data-glass-slide": "ink", d: markPath(0) }) }) }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "spinner", className: stacked2, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Spinner2, {}) }),
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "check", className: `${stacked2} text-[color:var(--glass-slide-ink)]`, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { ...svg2, strokeWidth: icon3 ? 2.5 : 2.25, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: markPath(1) }) }) })
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "mark", className: `relative flex ${mirror ? MARK_GLOW : ""}`, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "glyph", className: "flex", children: icon3 ?? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { ...svg, strokeWidth: "2.25", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { "data-glass-slide": "ink", d: markPath(0) }) }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "spinner", className: stacked2, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Spinner, {}) }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "data-glass-slide": "check", className: `${stacked2} text-[color:var(--glass-slide-ink)]`, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { ...svg, strokeWidth: icon3 ? 2.5 : 2.25, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: markPath(1) }) }) })
             ]
           }
         ),
@@ -32786,7 +32689,7 @@ var gaps = { sm: 6, md: 8, lg: 8 };
 var TOUCH_HOLD = 1200;
 var STACKED = { shadowOffset: 0.35, shadowSoftness: 0.35 };
 var WHITE = "bg-white text-neutral-900";
-var fallback4 = {
+var fallback3 = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear: "border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900",
   tinted: ""
@@ -32823,7 +32726,7 @@ function GlassButtonGroup({
       "data-glass-host": "",
       "data-glass-tempo": tempo,
       "data-glass-fill": popup && material === "tinted" ? "" : void 0,
-      className: `inline-flex shrink-0 ${vertical ? "flex-col items-stretch" : "items-center"} ${corners} ${bodies[size].pad} font-semibold whitespace-nowrap select-none ${fallback4[material]} ${white} ${className}`,
+      className: `inline-flex shrink-0 ${vertical ? "flex-col items-stretch" : "items-center"} ${corners} ${bodies[size].pad} font-semibold whitespace-nowrap select-none ${fallback3[material]} ${white} ${className}`,
       ...rest2,
       children: [
         popup ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(GlassPopupAnchor, { popup }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(GlassLayer, { material, surface: glass, tint, optics: vertical ? STACKED : void 0 }),
@@ -32930,7 +32833,7 @@ function bezier([x1, y1, x2, y2]) {
     return at(y1, y2, t);
   };
 }
-var ease4 = bezier(REEL.ease);
+var ease3 = bezier(REEL.ease);
 function smooth4(x) {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
@@ -33026,7 +32929,7 @@ function step(c, t, o) {
   const local = t - c.start;
   if (local <= 0) return true;
   const share = c.total > 0 ? local / (c.total * REEL.stepDur) : 1;
-  const left = c.total * (1 - (c.carried ? Math.min(1, share) : ease4(share)));
+  const left = c.total * (1 - (c.carried ? Math.min(1, share) : ease3(share)));
   const pos = c.from + c.dir * (c.total - left);
   c.pos = pos;
   const enter = c.carried ? 1 : Math.min(1, local / ENTER_MS);
@@ -33184,7 +33087,7 @@ function ContextMenuGlass({ contextMenus }) {
     (listener) => contextMenus.active.subscribe(listener),
     () => contextMenus.active.getSnapshot()
   );
-  const isSessionMenu = active2?.kind === "session" || active2?.kind === "workspace";
+  const supported2 = active2?.kind !== void 0 && ["session", "workspace", "image", "file", "directory", "url", "tab"].includes(active2.kind);
   const [resolution, setResolution] = (0, import_react14.useState)(null);
   const [actions, setActions] = (0, import_react14.useState)([]);
   const [point, setPoint] = (0, import_react14.useState)({ x: 0, y: 0 });
@@ -33192,7 +33095,7 @@ function ContextMenuGlass({ contextMenus }) {
   const [glassMounted, setGlassMounted] = (0, import_react14.useState)(false);
   const pointRef = (0, import_react14.useRef)({ x: 0, y: 0 });
   const controller = (0, import_react14.useMemo)(() => createMenuController(), []);
-  const ready = active2 !== null && isSessionMenu && resolution !== null && actions.length > 0;
+  const ready = active2 !== null && supported2 && resolution !== null && actions.length > 0;
   const wasOpen = (0, import_react14.useRef)(false);
   (0, import_react14.useEffect)(() => {
     const remember = (event) => {
@@ -33208,8 +33111,9 @@ function ContextMenuGlass({ contextMenus }) {
     };
   }, []);
   (0, import_react14.useEffect)(() => {
-    if (active2 === null || !isSessionMenu) return;
-    setPoint(pointRef.current);
+    if (active2 === null || !supported2) return;
+    const native = document.querySelector("[data-menu-material]")?.getBoundingClientRect();
+    setPoint(pointRef.current.x || pointRef.current.y || !native ? pointRef.current : { x: native.left, y: native.top });
     const next2 = contextMenus.resolve(active2);
     setResolution(next2);
     setActions(next2.source.getSnapshot());
@@ -33220,19 +33124,19 @@ function ContextMenuGlass({ contextMenus }) {
       unsubscribe();
       next2.dispose();
     };
-  }, [active2, isSessionMenu, contextMenus]);
+  }, [active2, supported2, contextMenus]);
   (0, import_react14.useEffect)(() => {
     if (ready) setGlassMounted(true);
   }, [ready]);
   (0, import_react14.useEffect)(() => {
-    if (!isSessionMenu && !glassMounted) return;
+    if (!ready) return;
     document.documentElement.setAttribute("data-lg-context-menu", "");
     return () => {
       document.documentElement.removeAttribute("data-lg-context-menu");
     };
-  }, [isSessionMenu, glassMounted]);
+  }, [ready]);
   (0, import_react14.useEffect)(() => {
-    if (!isSessionMenu) return;
+    if (!supported2) return;
     const collect = () => {
       const found3 = {};
       for (const element of document.querySelectorAll('[data-menu-material] [role="menuitem"]')) {
@@ -33247,7 +33151,7 @@ function ContextMenuGlass({ contextMenus }) {
     return () => {
       window.clearInterval(poll);
     };
-  }, [isSessionMenu]);
+  }, [supported2]);
   (0, import_react14.useEffect)(() => {
     if (ready && !wasOpen.current) controller.open({ focus: "first" });
     else if (!ready && wasOpen.current) controller.close();
@@ -33256,13 +33160,15 @@ function ContextMenuGlass({ contextMenus }) {
   (0, import_react14.useEffect)(() => {
     if (!ready || resolution === null) return;
     const onPointerDown = (event) => {
-      const element = event.target instanceof Element ? event.target.closest("[data-lg-context-id]") : null;
+      if (event.button !== 0) return;
+      const element = event.target instanceof Element ? event.target.closest(".lg-context-anchor [role=menuitem], .lg-context-menu [role=menuitem], .lg-context-submenu [role=menuitem]")?.querySelector("[data-lg-context-id]") : null;
       const id = element?.dataset.lgContextId;
       if (id === void 0) return;
       const action = findLeaf(actions, id);
-      if (action === null || action.disabled === true) return;
+      if (action === null) return;
       event.stopImmediatePropagation();
       event.preventDefault();
+      if (action.disabled) return;
       resolution.select(action.id);
       contextMenus.close();
     };
@@ -33295,7 +33201,7 @@ function ContextMenuGlass({ contextMenus }) {
       surface: settings2.surface,
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(GlassMenuTrigger, { className: "lg-command-anchor", "aria-hidden": true }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(GlassMenuContent, { className: "lg-context-menu", side: "bottom", align: "start", sideOffset: 0, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ActionItems, { actions, onSelect: select3, icons }) })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(GlassMenuContent, { className: "lg-context-menu", "data-lg-kind": active2?.kind, side: "bottom", align: "start", sideOffset: 0, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ActionItems, { actions, onSelect: select3, icons }) })
       ]
     }
   ) }) }), document.body);
@@ -33303,102 +33209,8 @@ function ContextMenuGlass({ contextMenus }) {
 
 // src/client/model-menu.tsx
 var import_react15 = require("react");
-
-// src/client/icons.tsx
+var import_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 var import_jsx_runtime21 = require("react/jsx-runtime");
-var stroke = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.7,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-  focusable: false
-};
-function DropletIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 3.2c3.2 4 5.3 6.8 5.3 10a5.3 5.3 0 0 1-10.6 0c0-3.2 2.1-6 5.3-10Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M9.4 13.6a2.8 2.8 0 0 0 2.8 2.5", opacity: ".6" })
-  ] });
-}
-function PlusIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 5.5v13M5.5 12h13" }) });
-}
-function DownloadIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 4v10M8 10l4 4 4-4M5 19h14" }) });
-}
-function FileIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M6.5 3.8h7l4 4v12.4h-11Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M13.5 3.8v4h4M9 12.5h6M9 16h4" })
-  ] });
-}
-function FolderIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M3.5 7.2V5.8h6l1.7 2h9.3v10.4h-17Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M3.5 8h17" })
-  ] });
-}
-function ChevronRightIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "m9 5.5 6.5 6.5L9 18.5" }) });
-}
-function CloseIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "m6.5 6.5 11 11M17.5 6.5l-11 11" }) });
-}
-function SunIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("circle", { cx: "12", cy: "12", r: "3.7" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" })
-  ] });
-}
-function MoonIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M20.4 14.3A8.8 8.8 0 0 1 9.7 3.6a8.8 8.8 0 1 0 10.7 10.7Z" }) });
-}
-function LayersIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "m12 3.5 8.3 4.3L12 12.1 3.7 7.8 12 3.5Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "m4.4 11.6 7.6 4 7.6-4M4.4 15.5l7.6 4 7.6-4", opacity: ".65" })
-  ] });
-}
-function InfoIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 11v5.5M12 7.6v.2" })
-  ] });
-}
-function ChevronDownIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "m6.5 9.25 5.5 5.5 5.5-5.5" }) });
-}
-function CopyIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("rect", { x: "8.5", y: "8.5", width: "11", height: "11", rx: "2.2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M15.5 8.5V6.2a1.7 1.7 0 0 0-1.7-1.7H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3" })
-  ] });
-}
-function ClipboardIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("rect", { x: "5.5", y: "4.5", width: "13", height: "16", rx: "2.2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M9 4.5V3.8a1.3 1.3 0 0 1 1.3-1.3h3.4A1.3 1.3 0 0 1 15 3.8v.7M9 10h6M9 14h6" })
-  ] });
-}
-function PaletteIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2.2-.8 2.2-1.8 0-1.6-1.3-1.8-1.3-3 0-1.2 1-1.9 2.4-1.9h1.2c2.2 0 4-1.6 4-4.1 0-3.4-3.6-6.2-8.5-6.2Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M7.4 11.2h.1M9.8 7.8h.1M14.2 7.7h.1M17 10.6h.1", strokeWidth: "2.4" })
-  ] });
-}
-function SlidersIcon(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { ...stroke, ...props, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M4 7h5M13 7h7M4 17h9M17 17h3M4 12h1M9 12h11" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("circle", { cx: "11", cy: "7", r: "2", fill: "var(--lg-icon-bg, transparent)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("circle", { cx: "15", cy: "17", r: "2", fill: "var(--lg-icon-bg, transparent)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("circle", { cx: "7", cy: "12", r: "2", fill: "var(--lg-icon-bg, transparent)" })
-  ] });
-}
-
-// src/client/model-menu.tsx
-var import_jsx_runtime22 = require("react/jsx-runtime");
 var keyOf = (provider, model) => `${provider}/${model}`;
 function ModelMenu({
   directory,
@@ -33496,7 +33308,7 @@ function ModelMenu({
       setPane(next2);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-model-seat", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "lg-model-seat", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
     GlassMenu,
     {
       tempo: "quick",
@@ -33510,28 +33322,29 @@ function ModelMenu({
         }
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
           GlassMenuTrigger,
           {
             className: "lg-model-trigger",
             "aria-label": `\u6A21\u578B: ${currentLabel}${effortLabel === void 0 ? "" : `, \u63A8\u7406\u7B49\u7EA7: ${effortLabel}`}`,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(LayersIcon, {}),
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-model-trigger-label", children: currentLabel }),
-              effortLabel !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-model-trigger-effort", children: effortLabel })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_client.IconDataOutlineRegular, { size: 16 }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "lg-model-trigger-label", children: currentLabel }),
+              effortLabel !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "lg-model-trigger-effort", children: effortLabel }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_client.IconChevronDownOutlineRegular, { className: "lg-native-chevron" })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(GlassMenuContent, { className: "lg-model-menu", align: "end", sideOffset: 10, children: [
-          error !== null && pane === null && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-model-error", role: "alert", children: error }),
-          pane !== null ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_jsx_runtime22.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuItem, { onSelect: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(GlassMenuContent, { className: "lg-model-menu", align: "end", sideOffset: 10, children: [
+          error !== null && pane === null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-model-error", role: "alert", children: error }),
+          pane !== null ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuItem, { onSelect: () => {
               setPane(null);
             }, children: "\u2190 \u8FD4\u56DE" }),
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuSeparator, {}),
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-model-pane-title", children: pane.title }),
-            pane.key === "agent-team" ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "lg-model-team-pane", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuSeparator, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-model-pane-title", children: pane.title }),
+            pane.key === "agent-team" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "lg-model-team-pane", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
                 GlassMenuRadioGroup,
                 {
                   value: teamMode?.enabled === true ? "on" : "off",
@@ -33539,42 +33352,42 @@ function ModelMenu({
                     chooseTeamMode(value === "on");
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuRadioItem, { value: "on", disabled: teamPending, children: "\u5F00\u542F" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuRadioItem, { value: "off", disabled: teamPending, children: "\u5173\u95ED" })
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuRadioItem, { value: "on", disabled: teamPending, children: "\u5F00\u542F" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuRadioItem, { value: "off", disabled: teamPending, children: "\u5173\u95ED" })
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "lg-model-team-help", children: "\u901A\u8FC7\u5171\u4EAB\u4EFB\u52A1\u677F\u534F\u8C03\u591A\u4E2A\u667A\u80FD\u4F53\u7684\u5206\u5DE5\u4E0E\u8FDB\u5EA6\u3002" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "lg-model-team-help", children: "\u901A\u8FC7\u5171\u4EAB\u4EFB\u52A1\u677F\u534F\u8C03\u591A\u4E2A\u667A\u80FD\u4F53\u7684\u5206\u5DE5\u4E0E\u8FDB\u5EA6\u3002" })
             ] }) : renderSlot?.("conversation.input.model.pane", controls2, { entryKey: pane.key })
-          ] }) : state.groups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-model-empty", children: state.status === "loading" ? "\u6A21\u578B\u52A0\u8F7D\u4E2D\u2026" : state.error ?? "\u6682\u65E0\u53EF\u7528\u6A21\u578B" }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_jsx_runtime22.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(GlassMenuSub, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(GlassMenuSubTrigger, { children: [
+          ] }) : state.groups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-model-empty", children: state.status === "loading" ? "\u6A21\u578B\u52A0\u8F7D\u4E2D\u2026" : state.error ?? "\u6682\u65E0\u53EF\u7528\u6A21\u578B" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(GlassMenuSub, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(GlassMenuSubTrigger, { children: [
                 "\u6A21\u578B",
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-model-sub-value", children: currentLabel })
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "lg-model-sub-value", children: currentLabel })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuSubContent, { className: "lg-model-submenu", align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuSubContent, { className: "lg-model-submenu", align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                 GlassMenuRadioGroup,
                 {
                   value: state.current === null ? "" : keyOf(state.current.provider, state.current.model),
                   onValueChange: chooseModel,
                   children: state.groups.flatMap((group) => [
-                    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuLabel, { children: group.name }, `group:${group.id}`),
-                    ...group.models.map((model) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuRadioItem, { value: keyOf(group.id, model.id), children: model.name }, `${group.id}/${model.id}`))
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuLabel, { children: group.name }, `group:${group.id}`),
+                    ...group.models.map((model) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuRadioItem, { indicator: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_client.IconCheckOutlineRegular, { size: 16 }), value: keyOf(group.id, model.id), children: model.name }, `${group.id}/${model.id}`))
                   ])
                 }
               ) }) })
             ] }),
-            reasoning !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(GlassMenuSub, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(GlassMenuSubTrigger, { children: [
+            reasoning !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(GlassMenuSub, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(GlassMenuSubTrigger, { children: [
                 "\u63A8\u7406\u7B49\u7EA7",
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-model-sub-value", children: effortLabel })
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "lg-model-sub-value", children: effortLabel })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuSubContent, { className: "lg-model-submenu", align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuSubContent, { className: "lg-model-submenu", align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                 GlassMenuRadioGroup,
                 {
                   value: effectiveEffort ?? "__default__",
                   onValueChange: chooseEffort,
-                  children: effortChoices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(GlassMenuRadioItem, { value: choice.id, children: choice.label }, choice.id))
+                  children: effortChoices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GlassMenuRadioItem, { indicator: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_client.IconCheckOutlineRegular, { size: 16 }), value: choice.id, children: choice.label }, choice.id))
                 }
               ) })
             ] }),
@@ -33582,7 +33395,7 @@ function ModelMenu({
               ...controls2,
               openPane: controls2.openPane
             }),
-            teamMode !== void 0 && (teamMode.enabled === true || teamMode.enabled === false) ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+            teamMode !== void 0 && (teamMode.enabled === true || teamMode.enabled === false) ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
               GlassMenuItem,
               {
                 disabled: teamPending,
@@ -33591,7 +33404,7 @@ function ModelMenu({
                 },
                 children: [
                   "\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C",
-                  /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-model-sub-value", children: teamMode.enabled ? "\u5F00\u542F" : "\u5173\u95ED" })
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "lg-model-sub-value", children: teamMode.enabled ? "\u5F00\u542F" : "\u5173\u95ED" })
                 ]
               }
             ) : null
@@ -33604,18 +33417,17 @@ function ModelMenu({
 
 // src/client/slash-menu.tsx
 var import_react16 = require("react");
-var import_jsx_runtime23 = require("react/jsx-runtime");
+var import_client2 = require("@deepseek-ai/dsh-client-ui-primitives/client");
+var import_jsx_runtime22 = require("react/jsx-runtime");
 function optionId2(source, index) {
   return `dsh-lg-slash-option-${source}-${index}`;
 }
 function CandidateGlyph({ icon: icon3 }) {
   if (typeof icon3 === "string") {
-    if (icon3 === "folder") return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(FolderIcon, {});
-    if (icon3 === "session") return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(LayersIcon, {});
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(FileIcon, {});
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_client2.ReferenceIconRegular, { kind: icon3, size: 14 });
   }
   const Icon2 = icon3;
-  return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Icon2, { size: 14 });
+  return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Icon2, { size: 14 });
 }
 function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, t }) {
   const settings2 = useGlassSettings();
@@ -33635,6 +33447,7 @@ function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, 
       element.scrollIntoView({ block: "nearest" });
     }
   }, [highlight]);
+  const anchor = (0, import_react16.useRef)(null);
   const controller = (0, import_react16.useMemo)(() => createMenuController(), []);
   const wasOpen = (0, import_react16.useRef)(false);
   (0, import_react16.useEffect)(() => {
@@ -33643,9 +33456,29 @@ function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, 
     wasOpen.current = state.open;
   }, [controller, state.open]);
   if (!state.open) return null;
-  const composer = document.querySelector("[data-composer-card]");
+  const composer = anchor.current?.closest("[data-composer-card]") ?? document.querySelector("[data-composer-card]");
   const width = composer?.getBoundingClientRect().width ?? 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+  const pick = (source, index) => {
+    const owner = anchor.current?.closest("[data-composer-card]") ?? composer;
+    const editor = owner?.querySelector('[data-composer-input][contenteditable="true"]');
+    const before = editor?.querySelector("[data-composer-command]");
+    onPick(source, index);
+    if (!editor) return;
+    requestAnimationFrame(() => {
+      const chip = editor.querySelector("[data-composer-command]");
+      if (!editor.isConnected || !chip || chip === before || !chip.parentNode) return;
+      if (document.activeElement !== document.body && document.activeElement !== editor && !document.activeElement?.closest(".lg-command-menu, .lg-command-anchor")) return;
+      const selection = window.getSelection();
+      if (!selection || !selection.isCollapsed) return;
+      editor.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.setStartAfter(chip);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
     GlassMenu,
     {
       controller,
@@ -33657,18 +33490,20 @@ function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, 
       surface: settings2.surface,
       modal: false,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
           GlassMenuTrigger,
           {
             className: "lg-command-anchor",
             "aria-hidden": "true",
-            tabIndex: -1
+            tabIndex: -1,
+            children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { ref: anchor })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
           GlassMenuContent,
           {
             className: "lg-command-menu",
+            finalFocus: "none",
             side: "top",
             align: "start",
             sideOffset: 8,
@@ -33677,9 +33512,9 @@ function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, 
               state.groups.map((group) => {
                 const trail = crumbs.get(group.source);
                 if (trail === void 0) return null;
-                return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("nav", { className: "lg-command-crumbs", "aria-label": t("crumbs.aria"), children: trail.map((crumb, index) => /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_react16.Fragment, { children: [
-                  index > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "lg-command-crumb-separator", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ChevronRightIcon, {}) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("nav", { className: "lg-command-crumbs", "aria-label": t("crumbs.aria"), children: trail.map((crumb, index) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_react16.Fragment, { children: [
+                  index > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-command-crumb-separator", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_client2.IconChevronRightOutlineRegular, {}) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
                     "button",
                     {
                       type: "button",
@@ -33695,41 +33530,44 @@ function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, 
                   )
                 ] }, `${String(index)}-${crumb.value}`)) }, group.source);
               }),
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
                 "div",
                 {
                   className: "lg-command-viewport",
                   role: "listbox",
                   "aria-label": t("suggestions.aria"),
                   "aria-activedescendant": highlight !== null ? optionId2(highlight.source, highlight.index) : void 0,
-                  children: state.groups.map((group) => group.status === "ready" && group.items.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_react16.Fragment, { children: [
-                    group.showGroupTitle === false || group.items.some((item) => item.section !== void 0) ? null : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "lg-command-group-title", role: "presentation", children: t(group.source) }),
-                    group.status === "pending" && group.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { role: "status", "aria-label": t("loading"), children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "lg-command-skeleton", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { style: { width: "32%" } }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "lg-command-skeleton", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { style: { width: "48%" } }) })
+                  children: state.groups.map((group) => group.status === "ready" && group.items.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_react16.Fragment, { children: [
+                    group.showGroupTitle === false || group.items.some((item) => item.section !== void 0) ? null : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-command-group-title", role: "presentation", children: t(group.source) }),
+                    group.status === "pending" && group.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { role: "status", "aria-label": t("loading"), children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-command-skeleton", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { style: { width: "32%" } }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-command-skeleton", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { style: { width: "48%" } }) })
                     ] }) : group.items.map((item, index) => {
                       const active2 = highlight !== null && highlight.source === group.source && highlight.index === index;
-                      return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_react16.Fragment, { children: [
-                        item.section !== void 0 && item.section !== group.items[index - 1]?.section ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "lg-command-section-title", role: "presentation", children: item.section }) : null,
-                        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+                      return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_react16.Fragment, { children: [
+                        item.section !== void 0 && item.section !== group.items[index - 1]?.section ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lg-command-section-title", role: "presentation", children: item.section }) : null,
+                        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
                           GlassMenuItem,
                           {
                             id: optionId2(group.source, index),
                             "aria-selected": active2,
                             "data-active": active2 ? "" : void 0,
                             className: "lg-command-item",
+                            onMouseDown: (event) => {
+                              event.preventDefault();
+                            },
                             onSelect: () => {
-                              onPick(group.source, index);
+                              pick(group.source, index);
                             },
                             onMouseMove: active2 ? void 0 : () => {
                               onHover(group.source, index);
                             },
                             children: [
-                              item.icon !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "lg-command-item-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(CandidateGlyph, { icon: item.icon }) }),
-                              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "lg-command-item-name", children: item.label ?? item.name }),
-                              item.label !== void 0 && item.label.toLowerCase() !== item.name.toLowerCase() && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "lg-command-item-alias", children: item.name }),
-                              item.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "lg-command-item-description", children: item.description }),
-                              item.drill === true && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+                              item.icon !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-command-item-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(CandidateGlyph, { icon: item.icon }) }),
+                              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-command-item-name", children: item.label ?? item.name }),
+                              item.label !== void 0 && item.label.toLowerCase() !== item.name.toLowerCase() && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-command-item-alias", children: item.name }),
+                              item.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "lg-command-item-description", children: item.description }),
+                              item.drill === true && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
                                 "span",
                                 {
                                   role: "button",
@@ -33743,7 +33581,7 @@ function SlashMenu({ menu: menu2, headers, onPick, onHover, onCrumb, onDismiss, 
                                   onClick: (event) => {
                                     event.stopPropagation();
                                   },
-                                  children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ChevronRightIcon, {})
+                                  children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(import_client2.IconChevronRightOutlineRegular, {})
                                 }
                               )
                             ]
@@ -34215,7 +34053,7 @@ var import_react17 = require("react");
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/dialog-parts.js
 var React13 = __toESM(require("react"), 1);
-var import_jsx_runtime24 = require("react/jsx-runtime");
+var import_jsx_runtime23 = require("react/jsx-runtime");
 var TriggerContext = React13.createContext(null);
 var text = (state) => state.text;
 function dialogParts(primitive, name, viewport) {
@@ -34233,7 +34071,7 @@ function dialogParts(primitive, name, viewport) {
   }) {
     const handle = usePrimitive(primitive, options);
     useControllerEntry(options.controller, handle);
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ContainerContext4.Provider, { value: container, children }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ContainerContext4.Provider, { value: container, children }) });
   }
   function Trigger({
     controller,
@@ -34261,13 +34099,13 @@ function dialogParts(primitive, name, viewport) {
         disabled: !!disabled
       }
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
       Connected,
       {
         primitive,
         controller,
         fallback: unconnected,
-        children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(parts13.Trigger, { ...props })
+        children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(parts13.Trigger, { ...props })
       }
     ) });
   }
@@ -34304,7 +34142,7 @@ function dialogParts(primitive, name, viewport) {
   function Shortcut(props) {
     const trigger = React13.useContext(TriggerContext);
     if (useNearest(primitive)) {
-      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
+      return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
     }
     if (trigger) {
       return null;
@@ -34338,13 +34176,13 @@ function dialogParts(primitive, name, viewport) {
 }
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/alert-dialog.js
-var import_jsx_runtime25 = require("react/jsx-runtime");
+var import_jsx_runtime24 = require("react/jsx-runtime");
 var alertParts = dialogParts(
   alertDialog,
   "AlertDialog"
 );
 function AlertDialog(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
     alertParts.Root,
     {
       ...props
@@ -34352,7 +34190,7 @@ function AlertDialog(props) {
   );
 }
 function AlertDialogTrigger(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(alertParts.Trigger, { ...props });
+  return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(alertParts.Trigger, { ...props });
 }
 var AlertDialogBackdrop = alertParts.Backdrop;
 var AlertDialogContent = alertParts.Content;
@@ -34392,11 +34230,11 @@ var dialog = dialogPrimitive;
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/dialog.js
 var import_react18 = require("react");
-var import_jsx_runtime26 = require("react/jsx-runtime");
+var import_jsx_runtime25 = require("react/jsx-runtime");
 var parts5 = dialogParts(dialog, "Dialog", sheetViewport);
 var Dialog = parts5.Root;
 function DialogTrigger(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(parts5.Trigger, { ...props });
+  return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(parts5.Trigger, { ...props });
 }
 var DialogBackdrop = parts5.Backdrop;
 var DialogContent = parts5.Content;
@@ -34407,7 +34245,7 @@ var DialogShortcut = parts5.Shortcut;
 
 // vendor/liquid-glass/glass-dialog.tsx
 var import_react19 = require("react");
-var import_jsx_runtime27 = require("react/jsx-runtime");
+var import_jsx_runtime26 = require("react/jsx-runtime");
 var DIM = 0.3;
 var TINT3 = 0.6;
 var BLUR2 = 10.25;
@@ -34430,10 +34268,10 @@ var Modal = (0, import_react19.createContext)(true);
 function GlassDialog(props) {
   if (props.alert) {
     const { alert: _2, children: children2, ...options2 } = props;
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(AlertDialog, { ...options2, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Parts.Provider, { value: ALERT, children: children2 }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(AlertDialog, { ...options2, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Parts.Provider, { value: ALERT, children: children2 }) });
   }
   const { alert: _, children, modal = true, ...options } = props;
-  return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Dialog, { modal, ...options, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Modal.Provider, { value: modal, children }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Dialog, { modal, ...options, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Modal.Provider, { value: modal, children }) });
 }
 function GlassDialogContent({ children, className = "", dim = DIM, tint = TINT3, blur = BLUR2, optics, inline = false, onKeyDown, ...rest2 }) {
   const modal = (0, import_react19.useContext)(Modal);
@@ -34453,8 +34291,8 @@ function GlassDialogContent({ children, className = "", dim = DIM, tint = TINT3,
   );
   const place3 = inline ? "absolute z-50" : "fixed";
   const within2 = inline ? "max-h-[calc(100%-2rem)]" : "max-h-[calc(100dvh-2rem)]";
-  return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
-    modal !== false && dim > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(import_jsx_runtime26.Fragment, { children: [
+    modal !== false && dim > 0 && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
       DialogBackdrop2,
       {
         "data-glass-skip": "",
@@ -34462,7 +34300,7 @@ function GlassDialogContent({ children, className = "", dim = DIM, tint = TINT3,
         style: { "--glass-dialog-dim": `${Math.min(1, dim) * 100}%` }
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(
       DialogContent2,
       {
         "data-glass-skip": "",
@@ -34474,7 +34312,7 @@ function GlassDialogContent({ children, className = "", dim = DIM, tint = TINT3,
           }
           onKeyDown?.(event);
         },
-        render: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
+        render: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
           GlassCard,
           {
             surface: "liquid",
@@ -34486,7 +34324,7 @@ function GlassDialogContent({ children, className = "", dim = DIM, tint = TINT3,
         ),
         ...rest2,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" }),
+          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" }),
           children
         ]
       }
@@ -34495,26 +34333,37 @@ function GlassDialogContent({ children, className = "", dim = DIM, tint = TINT3,
 }
 function GlassDialogTitle({ className = "", ...rest2 }) {
   const { Title: DialogTitle2 } = (0, import_react19.useContext)(Parts);
-  return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(DialogTitle2, { className: `text-[17px] leading-[22px] font-semibold text-pretty ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(DialogTitle2, { className: `text-[17px] leading-[22px] font-semibold text-pretty ${className}`, ...rest2 });
 }
 function GlassDialogDescription({ className = "", ...rest2 }) {
   const { Description: DialogDescription2 } = (0, import_react19.useContext)(Parts);
-  return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(DialogDescription2, { className: `-mt-2.5 text-[15px] leading-5 text-pretty opacity-70 ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(DialogDescription2, { className: `-mt-2.5 text-[15px] leading-5 text-pretty opacity-70 ${className}`, ...rest2 });
 }
 function GlassDialogFooter({ className = "", stack, children, ...rest2 }) {
   const stacked2 = stack ?? import_react19.Children.toArray(children).length > 2;
   const layout = stacked2 ? "flex-col-reverse" : "flex-wrap-reverse *:grow *:basis-[calc(50%-5px)]";
-  return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: `-mx-2 mt-2.5 flex gap-2.5 ${layout} ${className}`, ...rest2, children });
+  return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("div", { className: `-mx-2 mt-2.5 flex gap-2.5 ${layout} ${className}`, ...rest2, children });
 }
 function GlassDialogClose({ variant = "quiet", className = "", type, action, ...rest2 }) {
   const { Close: DialogClose2 } = (0, import_react19.useContext)(Parts);
   const look2 = `${ACTION} ${LOOK[variant]} ${className}`;
-  if (type === "submit") return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { "data-glass-pick": "", type: "submit", className: look2, ...rest2 });
-  return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(DialogClose2, { "data-glass-pick": "", action, className: look2, ...rest2 });
+  if (type === "submit") return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("button", { "data-glass-pick": "", type: "submit", className: look2, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(DialogClose2, { "data-glass-pick": "", action, className: look2, ...rest2 });
 }
 
 // src/client/permission-menu.tsx
-var import_jsx_runtime28 = require("react/jsx-runtime");
+var UI = __toESM(require("@deepseek-ai/dsh-client-ui-primitives/client"), 1);
+var import_jsx_runtime27 = require("react/jsx-runtime");
+var shields = /* @__PURE__ */ new Map([
+  ["read-only", [UI.PermissionIconReadOnlyMedium, UI.PermissionIconReadOnlyRegular]],
+  ["workspace-write", [UI.PermissionIconWorkspaceWriteMedium, UI.PermissionIconWorkspaceWriteRegular]],
+  ["danger-full-access", [UI.PermissionIconFullAccessMedium, UI.PermissionIconFullAccessRegular]],
+  ["auto", [UI.PermissionIconAutoReviewMedium, UI.PermissionIconAutoReviewRegular]]
+]);
+function Shield({ value, trigger = false }) {
+  const Icon2 = shields.get(value)?.[trigger ? 0 : 1];
+  return Icon2 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "lg-native-shield", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Icon2, {}) }) : null;
+}
 var LABELS = {
   "read-only": "\u4EC5\u53EF\u67E5\u770B",
   "workspace-write": "\u5DE5\u4F5C\u533A\u5185\u4FEE\u6539",
@@ -34574,8 +34423,8 @@ function PermissionMenu({ sessionId, remote, useProjection, locked: locked2 = fa
   const confirmTitle = confirmIsAuto ? "\u786E\u8BA4\u542F\u7528\u81EA\u52A8\u5BA1\u67E5\uFF08\u5B9E\u9A8C\uFF09\uFF1F" : "\u786E\u8BA4\u542F\u7528\u5B8C\u5168\u6743\u9650\uFF1F";
   const confirmDescription = confirmIsAuto ? "\u81EA\u52A8\u5BA1\u67E5\u4E0D\u4F7F\u7528\u6C99\u7BB1\u3002\u6BCF\u6B21\u539F\u751F\u5DE5\u5177\u8C03\u7528\u548C PTC \u5185\u5C42\u8C03\u7528\u524D\uFF0C\u90FD\u4F1A\u7531\u4E0E\u5F53\u524D agent \u76F8\u540C\u7684\u6A21\u578B\u8FDB\u884C\u5BA1\u67E5\uFF1B\u5BA1\u67E5\u62D2\u7EDD\u7684\u8C03\u7528\u7531\u4F60\u6279\u51C6\u6216\u62D2\u7EDD\u3002\u6B64\u529F\u80FD\u4ECD\u5C5E\u5B9E\u9A8C\u6027\uFF0C\u53EF\u80FD\u8BEF\u653E\u884C\u6216\u8BEF\u62D2\u7EDD\uFF0C\u5E76\u4F1A\u6D88\u8017\u989D\u5916 token\u3002" : "\u542F\u7528\u5B8C\u5168\u6743\u9650\u540E\uFF0C\u667A\u80FD\u4F53\u5C06\u51CF\u5C11\u786E\u8BA4\u6B65\u9AA4\uFF0C\u5E76\u4E14\u53EF\u4EE5\u76F4\u63A5\u6267\u884C\u66F4\u591A\u64CD\u4F5C\uFF0C\u5305\u62EC\u654F\u611F\u64CD\u4F5C\u3001\u6587\u4EF6\u4FEE\u6539\u6216\u5916\u90E8\u547D\u4EE4\u3002\u4EC5\u5EFA\u8BAE\u5728\u4F60\u4FE1\u4EFB\u5F53\u524D\u4EFB\u52A1\u65F6\u4F7F\u7528\u3002";
   const confirmAction = confirmIsAuto ? "\u542F\u7528\u81EA\u52A8\u5BA1\u67E5" : "\u542F\u7528\u5B8C\u5168\u6743\u9650";
-  return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("span", { className: "lg-permission-seat", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { className: "lg-permission-seat", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
       GlassMenu,
       {
         tempo: "quick",
@@ -34586,53 +34435,58 @@ function PermissionMenu({ sessionId, remote, useProjection, locked: locked2 = fa
           if (next2) load2();
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
             GlassMenuTrigger,
             {
               className: "lg-permission-trigger",
               disabled: locked2 || pending3,
               "aria-label": `\u8BBF\u95EE\u6A21\u5F0F\uFF0C\u5F53\u524D\uFF1A${currentLabel}`,
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "lg-permission-trigger-label", children: currentLabel }),
-                /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(ChevronDownIcon, {})
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Shield, { value: currentValue, trigger: true }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "lg-permission-trigger-label", children: currentLabel }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(UI.IconChevronDownOutlineRegular, { className: "lg-native-chevron" })
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(GlassMenuContent, { className: "lg-permission-menu", align: "end", sideOffset: 10, children: [
-            error !== null && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "lg-model-error", role: "alert", children: error }),
-            catalog === null ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "lg-model-empty", children: error === null ? "\u6743\u9650\u52A0\u8F7D\u4E2D\u2026" : "\u6743\u9650\u76EE\u5F55\u4E0D\u53EF\u7528" }) : /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(GlassMenuGroup, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(GlassMenuLabel, { children: "\u8BBF\u95EE\u6A21\u5F0F" }),
-              /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(GlassMenuRadioGroup, { value: currentValue, onValueChange: choose, children: catalog.options.map((option2) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(GlassMenuContent, { className: "lg-permission-menu", align: "end", sideOffset: 10, children: [
+            error !== null && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "lg-model-error", role: "alert", children: error }),
+            catalog === null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "lg-model-empty", children: error === null ? "\u6743\u9650\u52A0\u8F7D\u4E2D\u2026" : "\u6743\u9650\u76EE\u5F55\u4E0D\u53EF\u7528" }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(GlassMenuGroup, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GlassMenuLabel, { children: "\u8BBF\u95EE\u6A21\u5F0F" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GlassMenuRadioGroup, { value: currentValue, onValueChange: choose, children: catalog.options.map((option2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
                 GlassMenuRadioItem,
                 {
+                  indicator: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(UI.IconCheckOutlineRegular, { size: 16 }),
                   value: option2.value,
                   disabled: pending3,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("span", { className: "lg-permission-option", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: labelOf2(option2) }),
-                    option2.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "lg-permission-option-description", children: option2.description })
-                  ] })
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Shield, { value: option2.value }),
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { className: "lg-permission-option", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: labelOf2(option2) }),
+                      option2.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "lg-permission-option-description", children: option2.description })
+                    ] })
+                  ]
                 },
                 option2.value
               )) })
             ] }),
-            error !== null && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(import_jsx_runtime28.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(GlassMenuItem, { onSelect: load2, children: "\u91CD\u8BD5" }) })
+            error !== null && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(import_jsx_runtime27.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GlassMenuItem, { onSelect: load2, children: "\u91CD\u8BD5" }) })
           ] })
         ]
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
       GlassDialog,
       {
         open: confirm !== null,
         onOpenChange: (next2) => {
           if (!next2) setConfirm(null);
         },
-        children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(GlassDialogContent, { className: "lg-permission-dialog", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(GlassDialogTitle, { children: confirmTitle }),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(GlassDialogDescription, { children: confirmDescription }),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(GlassDialogFooter, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(GlassDialogClose, { children: "\u53D6\u6D88" }),
-            /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(GlassDialogContent, { className: "lg-permission-dialog", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GlassDialogTitle, { children: confirmTitle }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GlassDialogDescription, { children: confirmDescription }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(GlassDialogFooter, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GlassDialogClose, { children: "\u53D6\u6D88" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
               GlassDialogClose,
               {
                 variant: "solid",
@@ -34770,13 +34624,13 @@ function references2(state, api) {
     errors: errorShown(state, api, {}) ? [`${api.id}-error`] : []
   };
 }
-function controlAttrs(state, api, props, fallback7) {
+function controlAttrs(state, api, props, fallback6) {
   const { invalid } = fieldState(state, api);
   const { labels: labels2, descriptions, errors } = references2(state, api);
   const described = [props.describedBy, ...descriptions, ...errors].filter(
     Boolean
   );
-  const id = props.id ?? fallback7;
+  const id = props.id ?? fallback6;
   const named2 = state.namedByContent && labels2.length ? [...labels2, id] : labels2;
   return {
     id,
@@ -35325,7 +35179,7 @@ var field2 = fieldPrimitive;
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/field.js
 var React14 = __toESM(require("react"), 1);
-var import_jsx_runtime29 = require("react/jsx-runtime");
+var import_jsx_runtime28 = require("react/jsx-runtime");
 var DescribedContext = React14.createContext(null);
 var outsideRefs = {
   label: (el) => checkFieldOutside(
@@ -35365,14 +35219,14 @@ function Field({
     () => extendHandle(field4, { name, disabled }),
     [field4, name, disabled]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(FieldContext.Provider, { value: context2, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(DescribedContext.Provider, { value: field4, children: usePart(field4, "root", {}, props, "div") }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(FieldContext.Provider, { value: context2, children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(DescribedContext.Provider, { value: field4, children: usePart(field4, "root", {}, props, "div") }) });
 }
 function FieldLabel(props) {
   const field4 = React14.useContext(FieldContext);
   if (!field4) {
     return outside("label", "label", props);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
     InField,
     {
       field: field4,
@@ -35393,7 +35247,7 @@ function FieldError({
   if (!field4) {
     return fieldOutsideErrorShown({ match }) ? outside("error", "div", { ...props, children }) : null;
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
     InField,
     {
       field: field4,
@@ -35407,7 +35261,8 @@ function FieldError({
 var message = (state) => state.message;
 
 // src/client/studio.tsx
-var import_react43 = require("react");
+var import_react_dom13 = require("react-dom");
+var import_react41 = require("react");
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/components/accordion/accordion.js
 init_dev_stub();
@@ -35896,7 +35751,7 @@ var AccordionPanel = parts6.Panel;
 // vendor/liquid-glass/glass-accordion.tsx
 var import_react21 = require("react");
 init_engine();
-var import_jsx_runtime30 = require("react/jsx-runtime");
+var import_jsx_runtime29 = require("react/jsx-runtime");
 var MORPH3 = { seconds: 0.45, closeSeconds: 0.45, ease: [0.645, 0.045, 0.355, 1] };
 var MORPH_QUICK = { seconds: 0.3, closeSeconds: 0.25 };
 var STIFFNESS = 300;
@@ -36260,7 +36115,7 @@ function GlassAccordion({ children, className = "", variant = "pills", bounce = 
     [variant, quick, tint, blur, optics]
   );
   if (variant === "tiles")
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassContext.Provider, { value: glass, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Accordion, { ref: root, className: `flex w-full flex-col ${className}`, controller: given, onKeyDown, ...options, children }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(GlassContext.Provider, { value: glass, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Accordion, { ref: root, className: `flex w-full flex-col ${className}`, controller: given, onKeyDown, ...options, children }) });
   const next2 = (open, offset) => {
     let i = entries.findIndex((entry) => open.includes(entry.value));
     if (i === -1) return void 0;
@@ -36269,7 +36124,7 @@ function GlassAccordion({ children, className = "", variant = "pills", bounce = 
     } while (entries[i]?.disabled);
     return entries[i];
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassContext.Provider, { value: glass, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(GlassContext.Provider, { value: glass, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
     Accordion,
     {
       ref: root,
@@ -36282,7 +36137,7 @@ function GlassAccordion({ children, className = "", variant = "pills", bounce = 
         if (controller.closeAll()) event.preventDefault();
       },
       ...options,
-      children: (state) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(StepsContext.Provider, { value: {
+      children: (state) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(StepsContext.Provider, { value: {
         open: state.value.length > 0,
         next: (offset) => next2(state.value, offset),
         // (From what is open as the button is pressed, not as it was last drawn.)
@@ -36296,33 +36151,33 @@ function GlassAccordion({ children, className = "", variant = "pills", bounce = 
   ) });
 }
 function GlassAccordionList({ children, className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { role: "list", className: `flex flex-col items-start gap-3 ${className}`, ...rest2, children });
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { role: "list", className: `flex flex-col items-start gap-3 ${className}`, ...rest2, children });
 }
 function GlassAccordionItem({ children, className = "", style, value, ...rest2 }) {
   const glass = (0, import_react21.useContext)(GlassContext);
   if (glass?.variant === "tiles")
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(AccordionItem, { "data-glass-host": "", "data-glass-accordion-item": "", className: `${TILE} ${FALLBACK} ${className}`, style: { ...glass?.look, ...style }, value, ...rest2, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassLayer, { material: "clear", tint: glass?.tint ?? TINT4, blur: glass?.blur ?? BLUR3, swell: false, slack: SLACK, except: TILES, optics: glass?.optics ?? OPTICS4 }),
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }),
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(AccordionItem, { "data-glass-host": "", "data-glass-accordion-item": "", className: `${TILE} ${FALLBACK} ${className}`, style: { ...glass?.look, ...style }, value, ...rest2, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(GlassLayer, { material: "clear", tint: glass?.tint ?? TINT4, blur: glass?.blur ?? BLUR3, swell: false, slack: SLACK, except: TILES, optics: glass?.optics ?? OPTICS4 }),
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }),
       children
     ] });
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(AccordionItem, { role: "listitem", "data-glass-host": "", "data-glass-accordion-item": value ?? "", className: `${PILL} ${FROST} ${className}`, style: { ...glass?.look, ...style }, value, ...rest2, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassLayer, { material: "clear", tint: glass?.tint ?? TINT4, blur: glass?.blur ?? BLUR3, swell: false, slack: ROOM, except: PILLS, optics: glass?.optics ?? OPTICS4 }),
-    /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }),
-    /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { "data-glass-accordion-clip": "", className: "relative size-full overflow-hidden rounded-[inherit]", children })
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(AccordionItem, { role: "listitem", "data-glass-host": "", "data-glass-accordion-item": value ?? "", className: `${PILL} ${FROST} ${className}`, style: { ...glass?.look, ...style }, value, ...rest2, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(GlassLayer, { material: "clear", tint: glass?.tint ?? TINT4, blur: glass?.blur ?? BLUR3, swell: false, slack: ROOM, except: PILLS, optics: glass?.optics ?? OPTICS4 }),
+    /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }),
+    /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { "data-glass-accordion-clip": "", className: "relative size-full overflow-hidden rounded-[inherit]", children })
   ] });
 }
 function GlassAccordionTrigger({ children, className = "", ...rest2 }) {
   const glass = (0, import_react21.useContext)(GlassContext);
   if (glass?.variant === "tiles")
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AccordionHeader, { className: "flex", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(AccordionHeader, { className: "flex", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
       AccordionTrigger,
       {
         className: `group/trigger flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[disabled]:cursor-not-allowed data-[disabled]:no-underline data-[disabled]:opacity-40 ${className}`,
         ...rest2,
         children: [
           children,
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
             "svg",
             {
               "aria-hidden": true,
@@ -36333,16 +36188,16 @@ function GlassAccordionTrigger({ children, className = "", ...rest2 }) {
               strokeLinecap: "round",
               strokeLinejoin: "round",
               className: "pointer-events-none mt-1 size-4 shrink-0 opacity-60 transition-transform duration-200 group-aria-expanded/trigger:rotate-180 motion-reduce:transition-none",
-              children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("path", { d: "m6 9 6 6 6-6" })
+              children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("path", { d: "m6 9 6 6 6-6" })
             }
           )
         ]
       }
     ) });
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AccordionHeader, { "data-glass-accordion-heading": "", className: HEADING, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(AccordionTrigger, { className: `${glass?.quick ? LABEL_QUICK : LABEL} ${className}`, ...rest2, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none size-7 shrink-0", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("circle", { cx: "12", cy: "12", r: "10" }),
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("path", { d: "M8 12h8M12 8v8" })
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(AccordionHeader, { "data-glass-accordion-heading": "", className: HEADING, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(AccordionTrigger, { className: `${glass?.quick ? LABEL_QUICK : LABEL} ${className}`, ...rest2, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none size-7 shrink-0", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("circle", { cx: "12", cy: "12", r: "10" }),
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("path", { d: "M8 12h8M12 8v8" })
     ] }),
     children
   ] }) });
@@ -36352,12 +36207,12 @@ function GlassAccordionContent({ children, className = "", ...rest2 }) {
   if (glass?.variant === "tiles")
     return (
       // (It stays to be seen until the spring has closed it: 0.7 s covers the bounce, 0.4 s when quick.)
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AccordionPanel, { "data-glass-accordion-panel": "", className: `group/panel overflow-hidden transition-[visibility] ${glass.quick ? "duration-400" : "duration-700"} data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none`, ...rest2, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { className: `pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`, children }) })
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(AccordionPanel, { "data-glass-accordion-panel": "", className: `group/panel overflow-hidden transition-[visibility] ${glass.quick ? "duration-400" : "duration-700"} data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none`, ...rest2, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: `pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`, children }) })
     );
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AccordionPanel, { "data-glass-accordion-panel": "", tabIndex: -1, className: glass?.quick ? CARD_QUICK : CARD2, ...rest2, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { className: `${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`, children }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(AccordionPanel, { "data-glass-accordion-panel": "", tabIndex: -1, className: glass?.quick ? CARD_QUICK : CARD2, ...rest2, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: `${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`, children }) });
 }
 function Control({ children, className = "", shown, disabled, ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { "data-shown": shown ? "" : void 0, className: `${CONTROL} ${className}`, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { "data-shown": shown ? "" : void 0, className: `${CONTROL} ${className}`, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
     GlassButton,
     {
       "data-glass-accordion-control": "",
@@ -36371,10 +36226,10 @@ function Control({ children, className = "", shown, disabled, ...rest2 }) {
     }
   ) });
 }
-var icon2 = (path) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("path", { d: path }) });
+var icon2 = (path) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("path", { d: path }) });
 function GlassAccordionClose({ children, onClick, ...rest2 }) {
   const steps = (0, import_react21.useContext)(StepsContext);
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
     Control,
     {
       "aria-label": "Close",
@@ -36392,25 +36247,25 @@ function GlassAccordionClose({ children, onClick, ...rest2 }) {
 
 // vendor/liquid-glass/glass-dropdown-menu.tsx
 var import_react22 = require("react");
-var import_jsx_runtime31 = require("react/jsx-runtime");
+var import_jsx_runtime30 = require("react/jsx-runtime");
 var OverContext = (0, import_react22.createContext)(void 0);
 function GlassDropdownMenu({ children, over, from = "top", tempo, surface, ...options }) {
   const popup = useGlassPopup({ opening: over ? "morph" : "stretch", from, tempo, surface });
-  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Menu, { ...options, children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(OverContext.Provider, { value: over, children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(GlassPopupContext.Provider, { value: popup, children }) }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { ...options, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(OverContext.Provider, { value: over, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassPopupContext.Provider, { value: popup, children }) }) });
 }
 function GlassDropdownMenuTrigger({ children, asChild = false, className = "", ...rest2 }) {
   const popup = (0, import_react22.useContext)(GlassPopupContext);
   const over = (0, import_react22.useContext)(OverContext);
-  if (asChild || !popup) return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(MenuTrigger, { render: import_react22.Children.only(children), ...rest2 });
-  return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
+  if (asChild || !popup) return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(MenuTrigger, { render: import_react22.Children.only(children), ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
     MenuTrigger,
     {
       "data-glass-host": "",
       className: `inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-sm font-semibold whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`,
       ...rest2,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(GlassPopupAnchor, { popup }),
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "inline-flex items-center gap-[inherit]", children: over ? spellLabel(children) : children })
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassPopupAnchor, { popup }),
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { className: "inline-flex items-center gap-[inherit]", children: over ? spellLabel(children) : children })
       ]
     }
   );
@@ -36419,7 +36274,7 @@ function GlassDropdownMenuContent({ children, className = "", sideOffset, align 
   const popup = (0, import_react22.useContext)(GlassPopupContext);
   const over = (0, import_react22.useContext)(OverContext);
   const centered = over === "center";
-  return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
     MenuContent,
     {
       "data-glass-popup": "",
@@ -36430,8 +36285,8 @@ function GlassDropdownMenuContent({ children, className = "", sideOffset, align 
       ...rest2,
       ...centered ? { side: "bottom" } : null,
       children: [
-        popup && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(GlassPopupSurface, { popup }),
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "data-glass-list": "", className: "flex flex-col", children: import_react22.Children.toArray(children).map(
+        popup && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(GlassPopupSurface, { popup }),
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { "data-glass-list": "", className: "flex flex-col", children: import_react22.Children.toArray(children).map(
           (child, i) => (0, import_react22.isValidElement)(child) ? (0, import_react22.cloneElement)(child, { style: { "--glass-i": i, ...child.props.style } }) : child
         ) })
       ]
@@ -36439,7 +36294,7 @@ function GlassDropdownMenuContent({ children, className = "", sideOffset, align 
   );
 }
 function GlassDropdownMenuItem({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
     MenuItem,
     {
       className: `relative flex h-10 cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 font-medium whitespace-nowrap outline-none select-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-current/10 data-[destructive]:text-red-600 group-data-[glass-tone=dark]/glass:data-[destructive]:text-red-400 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`,
@@ -36448,7 +36303,7 @@ function GlassDropdownMenuItem({ className = "", ...rest2 }) {
   );
 }
 function GlassDropdownMenuSeparator({ className = "", style }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(MenuSeparator, { "data-glass-item": "", style, className: `mx-3.5 my-1 h-px shrink-0 bg-current/15 ${className}` });
+  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(MenuSeparator, { "data-glass-item": "", style, className: `mx-3.5 my-1 h-px shrink-0 bg-current/15 ${className}` });
 }
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/foundation/forms/text-field.js
@@ -36803,8 +36658,8 @@ var InputClear = parts7.Clear;
 
 // vendor/liquid-glass/glass-input.tsx
 var import_react23 = require("react");
-var import_jsx_runtime32 = require("react/jsx-runtime");
-var sizes5 = {
+var import_jsx_runtime31 = require("react/jsx-runtime");
+var sizes4 = {
   sm: { h: 32, pad: 12, text: "text-[16px] sm:text-[13px]", icon: "[&_svg]:size-3.5" },
   md: { h: 40, pad: 16, text: "text-[16px] sm:text-sm", icon: "[&_svg]:size-4" },
   lg: { h: 48, pad: 18, text: "text-[16px]", icon: "[&_svg]:size-[18px]" }
@@ -36825,12 +36680,12 @@ var OPTICS5 = {
   shadowOffset: 1.82,
   shadowFlush: true
 };
-var fallback5 = {
+var fallback4 = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear: "border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900",
   tinted: ""
 };
-var ease5 = "ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none";
+var ease4 = "ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none";
 var INPUT_SHAKE = { x: [0, -2, 2, -2, 2, 0], ms: 200, ease: "cubic-bezier(.42,0,1,1)" };
 var INPUT_ERROR = {
   from: { y: 20, scale: 0.9, blur: 4 },
@@ -36854,7 +36709,7 @@ function now(animation) {
   if (time !== null) animation.startTime = time;
   return animation;
 }
-var Cross = () => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.25, strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("path", { d: "M7 7l10 10M17 7 7 17" }) });
+var Cross = () => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.25, strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("path", { d: "M7 7l10 10M17 7 7 17" }) });
 function GlassInput({
   size = "md",
   start,
@@ -36877,7 +36732,7 @@ function GlassInput({
   readOnly,
   ...rest2
 }) {
-  const s = sizes5[size];
+  const s = sizes4[size];
   const made = useGlassSurface(surface, ownTint === void 0 && ownBlur === void 0 && !optics ? DEFAULT_SURFACE : "liquid");
   const tint = ownTint ?? 0.74;
   const blur = ownBlur ?? 3.5;
@@ -36924,17 +36779,17 @@ function GlassInput({
     };
   }, [shake]);
   const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? "" : "w-72 max-w-full";
-  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
     InputGroup,
     {
       ref: host2,
       "data-glass-host": "",
       style: { height: s.h, paddingLeft: s.pad, paddingRight: s.pad },
-      className: `group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback5[material]} ${className}`,
+      className: `group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback4[material]} ${className}`,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(GlassLayer, { material, surface: made, tint, blur, swell: false, droplet: clearable ? out ? "apart" : "merged" : "none", optics: glass }),
-        start && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: start }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(GlassLayer, { material, surface: made, tint, blur, swell: false, droplet: clearable ? out ? "apart" : "merged" : "none", optics: glass }),
+        start && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: start }),
+        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
           Input,
           {
             controller: field4,
@@ -36950,10 +36805,10 @@ function GlassInput({
             ...rest2
           }
         ),
-        end && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: end }),
-        clearable && /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(import_jsx_runtime32.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { "aria-hidden": true, className: `-ml-2 shrink-0 transition-[width] duration-300 ${ease5}`, style: { width: out ? s.h * APART - s.pad / 2 : 0 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+        end && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: end }),
+        clearable && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { "aria-hidden": true, className: `-ml-2 shrink-0 transition-[width] duration-300 ${ease4}`, style: { width: out ? s.h * APART - s.pad / 2 : 0 } }),
+          /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
             "button",
             {
               type: "button",
@@ -36964,12 +36819,12 @@ function GlassInput({
               onClick: clear,
               style: { width: s.h, height: s.h },
               className: `absolute top-1/2 -translate-y-1/2 ${material === "clear" ? "-right-px" : "right-0"} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? "" : "pointer-events-none"}`,
-              children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+              children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
                 "span",
                 {
                   "aria-hidden": true,
-                  className: `grid place-items-center transition-[opacity,scale,filter] ${ease5} ${out ? "scale-100 opacity-70 blur-none delay-150 duration-300" : "scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none"}`,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Cross, {})
+                  className: `grid place-items-center transition-[opacity,scale,filter] ${ease4} ${out ? "scale-100 opacity-70 blur-none delay-150 duration-300" : "scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none"}`,
+                  children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Cross, {})
                 }
               )
             }
@@ -37025,9 +36880,9 @@ function GlassInputError({ children, match, hideAfter = INPUT_ERROR.hideAfter, o
     told.current = shown;
     tell.current?.(shown);
   }, [shown]);
-  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { ref: anchor, className: "relative h-0", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(FieldError, { match, render: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("div", { ref: setCarrier, className: "sr-only" }), children }),
-    /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("div", { "aria-hidden": true, className: "pointer-events-none absolute inset-x-0 top-1 z-10 grid justify-items-center", children: pills.map((p) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(ErrorPill, { content: p.content, leaving: p.leaving, className, onGone: () => setPills((before) => before.filter((q) => q.key !== p.key)) }, p.key)) })
+  return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { ref: anchor, className: "relative h-0", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(FieldError, { match, render: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { ref: setCarrier, className: "sr-only" }), children }),
+    /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "aria-hidden": true, className: "pointer-events-none absolute inset-x-0 top-1 z-10 grid justify-items-center", children: pills.map((p) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ErrorPill, { content: p.content, leaving: p.leaving, className, onGone: () => setPills((before) => before.filter((q) => q.key !== p.key)) }, p.key)) })
   ] });
 }
 function ErrorPill({ content, leaving, className, onGone }) {
@@ -37059,7 +36914,7 @@ function ErrorPill({ content, leaving, className, onGone }) {
     out.onfinish = () => gone.current();
     return () => out.cancel();
   }, [leaving]);
-  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
     "span",
     {
       ref: el,
@@ -37187,7 +37042,7 @@ var popover = popoverPrimitive;
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/popover.js
 var React15 = __toESM(require("react"), 1);
-var import_jsx_runtime33 = require("react/jsx-runtime");
+var import_jsx_runtime32 = require("react/jsx-runtime");
 var parts8 = createParts(popover, {
   trigger: "button",
   title: "h2",
@@ -37200,7 +37055,7 @@ var TriggerContext2 = React15.createContext(null);
 function Popover({ children, container, ...options }) {
   const handle = usePrimitive(popover, options);
   useControllerEntry(options.controller, handle);
-  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(ContainerContext2.Provider, { value: container, children }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(ContainerContext2.Provider, { value: container, children }) });
 }
 function PopoverTrigger({
   controller,
@@ -37228,13 +37083,13 @@ function PopoverTrigger({
       disabled: !!disabled
     }
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(TriggerContext2.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(TriggerContext2.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
     Connected,
     {
       primitive: popover,
       controller,
       fallback: unconnected,
-      children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(parts8.Trigger, { ...props })
+      children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(parts8.Trigger, { ...props })
     }
   ) });
 }
@@ -37283,33 +37138,33 @@ var PopoverArrow = parts8.Arrow;
 
 // vendor/liquid-glass/glass-popover.tsx
 var import_react24 = require("react");
-var import_jsx_runtime34 = require("react/jsx-runtime");
+var import_jsx_runtime33 = require("react/jsx-runtime");
 var OVER = {
   center: OVER_CENTER,
   edge: OVER_EDGE
 };
 function GlassPopover({ children, from = "bottom", tempo, surface, ...options }) {
   const popup = useGlassPopup({ opening: "morph", from, tempo, surface });
-  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Popover, { ...options, children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(GlassPopupContext.Provider, { value: popup, children }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Popover, { ...options, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(GlassPopupContext.Provider, { value: popup, children }) });
 }
 function GlassPopoverTrigger({ children, className = "", ...rest2 }) {
   const popup = (0, import_react24.useContext)(GlassPopupContext);
-  return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
     PopoverTrigger,
     {
       "data-glass-host": "",
       className: `inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`,
       ...rest2,
       children: [
-        popup && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(GlassPopupAnchor, { popup }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "inline-flex items-center gap-[inherit]", children: spellLabel(children) })
+        popup && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(GlassPopupAnchor, { popup }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "inline-flex items-center gap-[inherit]", children: spellLabel(children) })
       ]
     }
   );
 }
 function GlassPopoverContent({ children, className = "", over = "center", side = "bottom", align = "center", sideOffset, ...rest2 }) {
   const popup = (0, import_react24.useContext)(GlassPopupContext);
-  return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
     PopoverContent,
     {
       "data-glass-popup": "",
@@ -37320,21 +37175,21 @@ function GlassPopoverContent({ children, className = "", over = "center", side =
       className: `group/glass w-72 max-w-[calc(100vw-1rem)] rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === void 0 ? OVER[over] : ""} ${className}`,
       ...rest2,
       children: [
-        popup && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(GlassPopupSurface, { popup }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(GlassPopupContext.Provider, { value: null, children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { "data-glass-list": "", className: "flex flex-col gap-3", children }) })
+        popup && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(GlassPopupSurface, { popup }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(GlassPopupContext.Provider, { value: null, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { "data-glass-list": "", className: "flex flex-col gap-3", children }) })
       ]
     }
   );
 }
 function GlassPopoverTitle({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(PopoverTitle, { className: `px-1 text-base font-semibold tracking-tight ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(PopoverTitle, { className: `px-1 text-base font-semibold tracking-tight ${className}`, ...rest2 });
 }
 function GlassPopoverDescription({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(PopoverDescription, { className: `-mt-2 px-1 text-sm leading-relaxed opacity-70 ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(PopoverDescription, { className: `-mt-2 px-1 text-sm leading-relaxed opacity-70 ${className}`, ...rest2 });
 }
 function GlassPopoverClose({ variant = "quiet", className = "", ...rest2 }) {
   const look2 = variant === "solid" ? "bg-neutral-900 text-white hover:bg-neutral-800 group-data-[glass-tone=dark]/glass:bg-white group-data-[glass-tone=dark]/glass:text-neutral-900 group-data-[glass-tone=dark]/glass:hover:bg-neutral-200" : "bg-current/10 hover:bg-current/15";
-  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
     PopoverClose,
     {
       "data-glass-pick": "",
@@ -38237,7 +38092,7 @@ var command = commandPrimitive;
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/command.js
 var React16 = __toESM(require("react"), 1);
-var import_jsx_runtime35 = require("react/jsx-runtime");
+var import_jsx_runtime34 = require("react/jsx-runtime");
 var parts9 = createParts(command, {
   input: "input",
   "item-icon": "span",
@@ -38305,9 +38160,9 @@ function Command({
     typeof children !== "function" && !!items2 && !found3
   );
   const own = placed || found3;
-  const content = (state) => typeof children === "function" ? /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Placed, { value: place3, children: children(state) }) : /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(import_jsx_runtime35.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Placed, { value: place3, children }),
-    /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Placed, { value: null, children: items2 && !own && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandList, {}) })
+  const content = (state) => typeof children === "function" ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Placed, { value: place3, children: children(state) }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Placed, { value: place3, children }),
+    /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Placed, { value: null, children: items2 && !own && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CommandList, {}) })
   ] });
   return usePart(command2, "root", {}, { ...props, children: content });
 }
@@ -38318,7 +38173,7 @@ function CommandList({
 }) {
   usePlaceContent();
   const command2 = useCommand();
-  const content = (state) => typeof children === "function" ? children(state) : children ?? (command2.state.items ? /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandItems, { items: state.items }) : null);
+  const content = (state) => typeof children === "function" ? children(state) : children ?? (command2.state.items ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CommandItems, { items: state.items }) : null);
   return usePart(command2, "list", {}, { ...props, children: content });
 }
 function CommandItem({
@@ -38368,20 +38223,20 @@ function CommandEmpty({
 }
 var CommandStatus = parts9.Status;
 function CommandItems({ items: items2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(DataContext.Provider, { value: true, children: items2.map((entry, index) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(DataContext.Provider, { value: true, children: items2.map((entry, index) => {
     if (typeof entry === "string") {
-      return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandItem, { value: entry, children: entry }, entry);
+      return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CommandItem, { value: entry, children: entry }, entry);
     }
     if ("type" in entry && entry.type === "separator") {
-      return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandSeparator, {}, `separator-${index}`);
+      return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CommandSeparator, {}, `separator-${index}`);
     }
     if ("type" in entry && entry.type === "group") {
-      return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(CommandGroup, { children: [
-        entry.label && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandGroupLabel, { children: entry.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandItems, { items: entry.items })
+      return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(CommandGroup, { children: [
+        entry.label && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CommandGroupLabel, { children: entry.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CommandItems, { items: entry.items })
       ] }, `group-${entry.label ?? index}`);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
       CommandItem,
       {
         value: entry.value,
@@ -38399,7 +38254,7 @@ function CommandItems({ items: items2 }) {
 // vendor/liquid-glass/glass-search.tsx
 var import_react25 = require("react");
 init_engine();
-var import_jsx_runtime36 = require("react/jsx-runtime");
+var import_jsx_runtime35 = require("react/jsx-runtime");
 var HEIGHT = 48;
 var DROPLETS = 4;
 var SEARCH_QUICK = {
@@ -38466,15 +38321,15 @@ var OPTICS6 = {
   shadowOffset: 1.82,
   shadowFlush: true
 };
-var fallback6 = {
+var fallback5 = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear: "border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900",
   tinted: ""
 };
-var svg3 = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-var Lens = () => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("svg", { ...svg3, className: "size-[18px] shrink-0 opacity-60", children: [
-  /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("circle", { cx: "11", cy: "11", r: "7" }),
-  /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("path", { d: "m20 20-3.5-3.5" })
+var svg2 = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+var Lens = () => /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("svg", { ...svg2, className: "size-[18px] shrink-0 opacity-60", children: [
+  /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("circle", { cx: "11", cy: "11", r: "7" }),
+  /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("path", { d: "m20 20-3.5-3.5" })
 ] });
 var fold = (text4) => text4.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase();
 function rank(item, typed) {
@@ -38714,16 +38569,16 @@ function GlassSearch({
     e.preventDefault();
     controller.focus();
   };
-  const line = (row, rootList) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_jsx_runtime36.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { "aria-hidden": true, className: "grid size-7 shrink-0 place-items-center [&_svg]:size-5", children: row.item.icon ?? row.layer.icon }),
-    /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("span", { className: "min-w-0 flex-1", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "block truncate text-[15px] leading-5 font-medium", children: row.item.label }),
-      row.item.description && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "block truncate text-xs leading-4 opacity-60", children: row.item.description })
+  const line = (row, rootList) => /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(import_jsx_runtime35.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { "aria-hidden": true, className: "grid size-7 shrink-0 place-items-center [&_svg]:size-5", children: row.item.icon ?? row.layer.icon }),
+    /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("span", { className: "min-w-0 flex-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { className: "block truncate text-[15px] leading-5 font-medium", children: row.item.label }),
+      row.item.description && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { className: "block truncate text-xs leading-4 opacity-60", children: row.item.description })
     ] }),
-    rootList && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "shrink-0 pr-1 text-xs opacity-50", children: row.layer.label })
+    rootList && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { className: "shrink-0 pr-1 text-xs opacity-50", children: row.layer.label })
   ] });
   const rowClass = "flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60";
-  return /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
     Command,
     {
       controller,
@@ -38753,21 +38608,21 @@ function GlassSearch({
       style: arrive ? { "--glass-search-from": SEARCH.arriveScale, "--glass-search-ms": `${SEARCH.arriveMs}ms` } : void 0,
       className: `relative h-12 w-80 max-w-full ${open || leaving ? "z-20" : ""} ${className}`,
       children: [
-        arrive && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("style", { href: "liquid-glass-search", precedence: "default", children: ARRIVE_CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+        arrive && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("style", { href: "liquid-glass-search", precedence: "default", children: ARRIVE_CSS }),
+        /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
           "div",
           {
             ref: host2,
             "data-glass-host": "",
             "data-state": open ? "open" : "closed",
             onPointerDown,
-            className: `group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback6[material]}`,
+            className: `group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback5[material]}`,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(GlassLayer, { material, surface: made, tint, blur, swell: false, droplet: apart ? "apart" : "merged", restHeight: HEIGHT, optics: glass }),
-              /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { ref: clip, className: "absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none", style: { paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Lens, {}),
-                  chosen && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(GlassLayer, { material, surface: made, tint, blur, swell: false, droplet: apart ? "apart" : "merged", restHeight: HEIGHT, optics: glass }),
+              /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("div", { ref: clip, className: "absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("div", { className: "flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none", style: { paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Lens, {}),
+                  chosen && /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
                     "button",
                     {
                       type: "button",
@@ -38781,12 +38636,12 @@ function GlassSearch({
                       ]
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { ref: room2, className: "relative h-full min-w-0 flex-1", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("div", { ref: room2, className: "relative h-full min-w-0 flex-1", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
                       CommandInput,
                       {
                         "aria-label": label2,
-                        render: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("input", { "aria-expanded": open }),
+                        render: /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("input", { "aria-expanded": open }),
                         placeholder,
                         onKeyDown,
                         autoComplete: "off",
@@ -38796,24 +38651,24 @@ function GlassSearch({
                         className: "relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent"
                       }
                     ),
-                    placeholder && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50", style: flow && !query ? FLOW_MASK : void 0, children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { ref: sizer, className: "invisible absolute", children: placeholder }),
-                      query ? null : flow ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { "data-glass-marquee": "", className: "flex w-max", style: { "--glass-marquee-duration": `${((flow + SEARCH.flowGap) / Math.max(1, SEARCH.flowSpeed)).toFixed(2)}s` }, children: [0, 1].map((half) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { style: { paddingRight: SEARCH.flowGap }, children: placeholder }, half)) }) : placeholder
+                    placeholder && /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50", style: flow && !query ? FLOW_MASK : void 0, children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { ref: sizer, className: "invisible absolute", children: placeholder }),
+                      query ? null : flow ? /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { "data-glass-marquee": "", className: "flex w-max", style: { "--glass-marquee-duration": `${((flow + SEARCH.flowGap) / Math.max(1, SEARCH.flowSpeed)).toFixed(2)}s` }, children: [0, 1].map((half) => /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { style: { paddingRight: SEARCH.flowGap }, children: placeholder }, half)) }) : placeholder
                     ] }),
-                    completion && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium whitespace-pre", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "invisible", children: query }),
-                      /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "rounded-[5px] bg-current/15", children: completion }),
-                      /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("span", { className: "truncate font-normal opacity-50", children: [
+                    completion && /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium whitespace-pre", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { className: "invisible", children: query }),
+                      /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { className: "rounded-[5px] bg-current/15", children: completion }),
+                      /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("span", { className: "truncate font-normal opacity-50", children: [
                         " \u2014 ",
                         top.layer.label
                       ] })
                     ] })
                   ] }),
-                  open && top && !melting && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { "aria-hidden": true, className: "grid size-6 shrink-0 place-items-center [&_svg]:size-5", children: top.item.icon ?? top.layer.icon }, top.key)
+                  open && top && !melting && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { "aria-hidden": true, className: "grid size-6 shrink-0 place-items-center [&_svg]:size-5", children: top.item.icon ?? top.layer.icon }, top.key)
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { ref: body, children: [
-                  (open || leaving) && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { "aria-hidden": true, className: `mx-4 h-px bg-current/10 transition-opacity duration-200 ease-out ${open ? "opacity-100" : "opacity-0"}` }),
-                  (open || leaving) && shown.chips.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]", children: shown.chips.map((l) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("div", { ref: body, children: [
+                  (open || leaving) && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("div", { "aria-hidden": true, className: `mx-4 h-px bg-current/10 transition-opacity duration-200 ease-out ${open ? "opacity-100" : "opacity-0"}` }),
+                  (open || leaving) && shown.chips.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("div", { className: "flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]", children: shown.chips.map((l) => /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
                     "button",
                     {
                       type: "button",
@@ -38829,12 +38684,12 @@ function GlassSearch({
                     },
                     l.value
                   )) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(CommandList, { className: `max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? "p-1.5" : ""}`, children: open && rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(CommandItem, { value: row.key, label: row.item.label, disabled: row.item.disabled, "data-glass-item": "", className: rowClass, children: line(row, shown.root) }, row.key)) }),
-                  leaving && shown.rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { "aria-hidden": true, className: "max-h-[min(20rem,60vh)] overflow-hidden p-1.5", children: shown.rows.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { "data-highlighted": i === 0 ? "" : void 0, className: rowClass, children: line(row, shown.root) }, row.key)) }),
-                  open && !loading2 && rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(CommandEmpty, { className: "px-4 py-6 text-center text-sm opacity-60", children: empty })
+                  /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandList, { className: `max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? "p-1.5" : ""}`, children: open && rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandItem, { value: row.key, label: row.item.label, disabled: row.item.disabled, "data-glass-item": "", className: rowClass, children: line(row, shown.root) }, row.key)) }),
+                  leaving && shown.rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("div", { "aria-hidden": true, className: "max-h-[min(20rem,60vh)] overflow-hidden p-1.5", children: shown.rows.map((row, i) => /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("div", { "data-highlighted": i === 0 ? "" : void 0, className: rowClass, children: line(row, shown.root) }, row.key)) }),
+                  open && !loading2 && rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(CommandEmpty, { className: "px-4 py-6 text-center text-sm opacity-60", children: empty })
                 ] })
               ] }),
-              droplets.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+              droplets.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -38848,8 +38703,8 @@ function GlassSearch({
                   style: { right: (droplets.length - 1 - i) * (HEIGHT + GAP3), translate: "var(--glass-drop-x, 0px) 0", scale: "var(--glass-drop-size, 1)" },
                   className: `absolute top-0 grid size-12 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-5 ${apart ? "" : "pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0"}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { "aria-hidden": true, "data-glass-fallback": "", className: "absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { "aria-hidden": true, className: "grid place-items-center", style: { opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${SEARCH.iconScale} + ${1 - SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${SEARCH.iconBlur}px))` }, children: l.icon })
+                    /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { "aria-hidden": true, "data-glass-fallback": "", className: "absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { "aria-hidden": true, className: "grid place-items-center", style: { opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${SEARCH.iconScale} + ${1 - SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${SEARCH.iconBlur}px))` }, children: l.icon })
                   ]
                 },
                 l.value
@@ -38921,17 +38776,17 @@ var select2 = selectPrimitive;
 var React17 = __toESM(require("react"), 1);
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/form-inputs.js
-var import_jsx_runtime37 = require("react/jsx-runtime");
+var import_jsx_runtime36 = require("react/jsx-runtime");
 function FormInputs({ handle }) {
-  const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(import_jsx_runtime37.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("textarea", { ...input2, defaultValue: value }),
+  const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_jsx_runtime36.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("textarea", { ...input2, defaultValue: value }),
     handle.state.multiple && readIn(handle, () => handle.api.internal.serialized()).map(
       (key) => {
         const { value: value2, ...hidden3 } = slotIn(handle, "value-input", {
           id: key,
           value: key
         });
-        return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
+        return /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
       }
     )
   ] });
@@ -38939,7 +38794,7 @@ function FormInputs({ handle }) {
 }
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/list-items.js
-var import_jsx_runtime38 = require("react/jsx-runtime");
+var import_jsx_runtime37 = require("react/jsx-runtime");
 function ListItems({
   items: items2,
   parts: parts13,
@@ -38948,19 +38803,19 @@ function ListItems({
   const { Item, Group, GroupLabel, Separator } = parts13;
   return items2.map((entry, index) => {
     if (typeof entry === "string") {
-      return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Item, { value: entry, children: entry }, entry);
+      return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Item, { value: entry, children: entry }, entry);
     }
     if ("type" in entry && entry.type === "separator") {
-      return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Separator, {}, `separator-${index}`);
+      return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Separator, {}, `separator-${index}`);
     }
     if ("type" in entry && entry.type === "group") {
-      return /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)(Group, { children: [
-        entry.label && /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(GroupLabel, { children: entry.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(ListItems, { items: entry.items, parts: parts13, keyOf: keyOf2 })
+      return /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(Group, { children: [
+        entry.label && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(GroupLabel, { children: entry.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(ListItems, { items: entry.items, parts: parts13, keyOf: keyOf2 })
       ] }, `group-${entry.label ?? index}`);
     }
     const { value, label: label2, disabled, keywords } = entry;
-    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(
       Item,
       {
         value,
@@ -38975,7 +38830,7 @@ function ListItems({
 }
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/select.js
-var import_jsx_runtime39 = require("react/jsx-runtime");
+var import_jsx_runtime38 = require("react/jsx-runtime");
 var parts10 = createParts(select2, {
   label: "div",
   input: "input",
@@ -39008,10 +38863,10 @@ function Select({
   const found3 = hasChild(children, SelectContent);
   const [placed, place3] = usePlacedContent(!!options.items && !found3);
   const own = placed || found3;
-  return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(ContainerContext3.Provider, { value: container, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Placed, { value: place3, children }),
-    /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Placed, { value: null, children: options.items && !own && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectContent, {}) }),
-    /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(FormInputs, { handle: select3 })
+  return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)(ContainerContext3.Provider, { value: container, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Placed, { value: place3, children }),
+    /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Placed, { value: null, children: options.items && !own && /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(SelectContent, {}) }),
+    /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(FormInputs, { handle: select3 })
   ] }) });
 }
 var SelectLabel = parts10.Label;
@@ -39034,13 +38889,13 @@ function SelectTrigger({
       placeholder: true
     }
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
     Connected,
     {
       primitive: select2,
       controller,
       fallback: unconnected,
-      children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
         TriggerPart,
         {
           field: field4,
@@ -39056,7 +38911,7 @@ function TriggerPart({
   field: field4,
   disabled,
   render,
-  children = /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectValue, {}),
+  children = /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(SelectValue, {}),
   ...props
 }) {
   const element = {
@@ -39094,7 +38949,7 @@ function SelectValue({
       unselected
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
     ValuePart,
     {
       part: { placeholder, maxLabels, getMoreLabel },
@@ -39150,7 +39005,7 @@ function SelectContent({
     alignItemWithTrigger,
     keepMounted
   };
-  const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectItems, { items: state.items }));
+  const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(SelectItems, { items: state.items }));
   const element = usePart(select3, "content", content, {
     ...props,
     children: body,
@@ -39164,7 +39019,7 @@ function SelectList({
 }) {
   return usePart(select2, "list", {}, { ...props, children });
 }
-var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectItems, { items: state.items });
+var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(SelectItems, { items: state.items });
 var SelectInput = parts10.Input;
 function SelectEmpty({
   children,
@@ -39184,7 +39039,7 @@ var SelectClear = parts10.Clear;
 var SelectArrow = parts10.Arrow;
 function SelectItems({ items: items2 }) {
   const select3 = useSelect();
-  return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
     ListItems,
     {
       items: items2,
@@ -39202,11 +39057,11 @@ var listParts = {
 
 // vendor/liquid-glass/glass-select.tsx
 var import_react26 = require("react");
-var import_jsx_runtime40 = require("react/jsx-runtime");
+var import_jsx_runtime39 = require("react/jsx-runtime");
 var found2 = (text4, query) => query.trim() ? matchRanges(text4, query, "contains") : [];
 var matched = (text4, query) => {
   const ranges = found2(text4, query);
-  return ranges.length ? matchSegments(text4, ranges).map((s, i) => s.match ? s.text : /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "opacity-60", children: s.text }, i)) : text4;
+  return ranges.length ? matchSegments(text4, ranges).map((s, i) => s.match ? s.text : /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("span", { className: "opacity-60", children: s.text }, i)) : text4;
 };
 function GlassSelect({ label: label2, options, value, defaultValue, onValueChange, placeholder, search, empty = "No results", disabled, name, tempo, surface, className = "", contentClassName = "" }) {
   const popup = useGlassPopup({ matchWidth: true, tempo, surface });
@@ -39218,7 +39073,7 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
     return (item2, typed) => !typed.trim() || found2(item2.label ?? item2.value, typed).length > 0 || found2(groups.get(item2.value) ?? "", typed).length > 0;
   }, [options]);
   const searching2 = search ? { onQueryChange: (next2) => setQuery(next2), filter } : {};
-  const item = (o, i) => /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(
+  const item = (o, i) => /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(
     SelectItem,
     {
       value: o.value,
@@ -39227,8 +39082,8 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
       style: { "--glass-i": i },
       className: `relative flex h-10 cursor-pointer items-center rounded-2xl px-3.5 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[selected]:font-semibold dark:data-[highlighted]:bg-white/12${search ? " justify-between gap-3" : ""}`,
       children: [
-        search && typeof o.label === "string" ? /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "min-w-0 truncate", children: matched(o.label, query) }) : o.label,
-        search && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(SelectItemIndicator, { className: "shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.4", strokeLinecap: "round", strokeLinejoin: "round", className: "size-4", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("path", { d: "m5 12.5 4.5 4.5L19 7.5" }) }) })
+        search && typeof o.label === "string" ? /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("span", { className: "min-w-0 truncate", children: matched(o.label, query) }) : o.label,
+        search && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectItemIndicator, { className: "shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.4", strokeLinecap: "round", strokeLinejoin: "round", className: "size-4", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("path", { d: "m5 12.5 4.5 4.5L19 7.5" }) }) })
       ]
     },
     o.value
@@ -39239,13 +39094,13 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
     if (last && last.group === o.group) last.options.push(o);
     else runs.push({ group: o.group, from: search ? i + 1 : i, options: [o] });
   });
-  const list = /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(SelectList, { className: `max-h-72 overflow-y-auto rounded-[18px] outline-none${search ? " overscroll-contain" : ""}`, children: runs.map(
-    ({ group, from, options: options2 }) => group ? /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(SelectGroup, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(SelectGroupLabel, { "data-glass-item": "", style: { "--glass-i": from, "--glass-base": 0.55 }, className: "px-3.5 pt-2 pb-1 text-xs font-medium opacity-55 select-none", children: group }),
+  const list = /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectList, { className: `max-h-72 overflow-y-auto rounded-[18px] outline-none${search ? " overscroll-contain" : ""}`, children: runs.map(
+    ({ group, from, options: options2 }) => group ? /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(SelectGroup, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectGroupLabel, { "data-glass-item": "", style: { "--glass-i": from, "--glass-base": 0.55 }, className: "px-3.5 pt-2 pb-1 text-xs font-medium opacity-55 select-none", children: group }),
       options2.map((o, i) => item(o, from + i))
     ] }, `${group} ${options2[0].value}`) : options2.map((o, i) => item(o, from + i))
   ) });
-  return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(
     Select,
     {
       ...controlled2,
@@ -39256,22 +39111,22 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
       disabled,
       name,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: `flex w-64 flex-col gap-2 ${className}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(SelectLabel, { className: "text-sm font-medium text-neutral-900 dark:text-white", children: label2 }),
-          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: `flex w-64 flex-col gap-2 ${className}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectLabel, { className: "text-sm font-medium text-neutral-900 dark:text-white", children: label2 }),
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(
             SelectTrigger,
             {
               "data-glass-host": "",
               className: "flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(GlassPopupAnchor, { popup }),
-                /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(SelectValue, {}),
-                /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: "size-4 shrink-0 opacity-60", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("path", { d: "m6 9 6 6 6-6" }) })
+                /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(GlassPopupAnchor, { popup }),
+                /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectValue, {}),
+                /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: "size-4 shrink-0 opacity-60", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("path", { d: "m6 9 6 6 6-6" }) })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(
           SelectContent,
           {
             "data-glass-popup": "",
@@ -39279,17 +39134,17 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
             sideOffset: 12,
             className: `rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${contentClassName}`,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(GlassPopupSurface, { popup }),
+              /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(GlassPopupSurface, { popup }),
               search ? (
                 // One content for the glass to carry: the field and the list arrive and leave together.
-                /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { "data-glass-list": "", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { "data-glass-item": "", style: { "--glass-i": 0 }, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "flex h-10 items-center gap-2.5 px-3.5", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", className: "size-4 shrink-0 opacity-60", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("circle", { cx: "11", cy: "11", r: "7" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("path", { d: "m20 20-4-4" })
+                /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { "data-glass-list": "", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { "data-glass-item": "", style: { "--glass-i": 0 }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "flex h-10 items-center gap-2.5 px-3.5", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", className: "size-4 shrink-0 opacity-60", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("circle", { cx: "11", cy: "11", r: "7" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("path", { d: "m20 20-4-4" })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(
+                      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(
                         SelectInput,
                         {
                           "aria-label": search,
@@ -39301,10 +39156,10 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
                         }
                       )
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { "aria-hidden": true, className: "mx-3.5 mb-1.5 h-px bg-current/10" })
+                    /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { "aria-hidden": true, className: "mx-3.5 mb-1.5 h-px bg-current/10" })
                   ] }),
                   list,
-                  /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(SelectEmpty, { className: "text-center text-sm opacity-60 not-empty:px-4 not-empty:py-6", children: empty })
+                  /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(SelectEmpty, { className: "text-center text-sm opacity-60 not-empty:px-4 not-empty:py-6", children: empty })
                 ] })
               ) : list
             ]
@@ -39314,6 +39169,9 @@ function GlassSelect({ label: label2, options, value, defaultValue, onValueChang
     }
   );
 }
+
+// vendor/liquid-glass/glass-tab-bar.tsx
+init_present();
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/components/tabs/tabs.js
 init_presence();
@@ -40075,7 +39933,7 @@ function createTabBarMotion(size, selected) {
 }
 
 // vendor/liquid-glass/glass-tab-bar.tsx
-var import_jsx_runtime41 = require("react/jsx-runtime");
+var import_jsx_runtime40 = require("react/jsx-runtime");
 var OPTICS7 = { pointerLight: false };
 var FLASH = 0.25;
 var SHADE = 80 * 1.35 / 120;
@@ -40093,7 +39951,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count2, live2, lensGlass)
     const host2 = hostRef.current;
     const pill = pillRef.current;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", outputOptions);
     const engine2 = getGlassEngine();
     if (!host2 || !pill || !canvas || !ctx || !engine2) return;
     const reduced2 = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -40432,7 +40290,7 @@ function Bar2({ items: items2, value, surface, lens, tint, blur, optics, live: l
   const index = items2.findIndex((item) => item.value === value);
   useTabBar(host2, pill, canvas, index, items2.length, live2, lens ?? (glass === "liquid" ? "liquid" : "frosted"));
   const column = `(100% - ${2 * ROW_IN}px) / ${items2.length}`;
-  return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(
     TabsList,
     {
       ref: host2,
@@ -40441,8 +40299,8 @@ function Bar2({ items: items2, value, surface, lens, tint, blur, optics, live: l
       className: "relative isolate flex h-[62px] w-full touch-pan-y rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900",
       style: { padding: `4px ${ROW_IN}px` },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(GlassLayer, { surface: glass, floating: true, tint, blur, live: live2, swell: false, flash: FLASH, slack: { x: 40, y: 40, fixedWidth: true }, optics: optics ? { ...OPTICS7, ...optics } : OPTICS7 }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(GlassLayer, { surface: glass, floating: true, tint, blur, live: live2, swell: false, flash: FLASH, slack: { x: 40, y: 40, fixedWidth: true }, optics: optics ? { ...OPTICS7, ...optics } : OPTICS7 }),
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(
           "span",
           {
             ref: pill,
@@ -40452,26 +40310,26 @@ function Bar2({ items: items2, value, surface, lens, tint, blur, optics, live: l
             style: { insetInlineStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${column})`, ["--tab-bar-pill"]: `calc(${column} + ${2 * PILL_OVER}px)` }
           }
         ),
-        items2.map((item) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(
+        items2.map((item) => /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(
           TabsTab,
           {
             value: item.value,
             disabled: item.disabled,
             className: `relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-px rounded-full px-0.5 pt-px text-[10px] leading-3 font-semibold tracking-[.01em] outline-none focus-visible:ring-2 [[data-glass-pointed]_&]:ring-0 focus-visible:ring-[#3291FF] focus-visible:ring-inset data-disabled:cursor-default data-disabled:opacity-40 ${item.value === value ? "text-[color:var(--tab-bar-accent,#0055b3)] dark:text-[color:var(--tab-bar-accent,#7ac0ff)] [[data-glass-moving]_&]:text-inherit" : ""}`,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { "aria-hidden": true, className: "grid size-7 shrink-0 place-items-center [&>*]:size-full", children: item.icon }),
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { className: "max-w-full truncate", children: item.label })
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { "aria-hidden": true, className: "grid size-7 shrink-0 place-items-center [&>*]:size-full", children: item.icon }),
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "max-w-full truncate", children: item.label })
             ]
           },
           item.value
         )),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("canvas", { ref: canvas, "aria-hidden": true, style: { position: "absolute", zIndex: 30, maxWidth: "none", pointerEvents: "none", width: 0, height: 0, opacity: 0 } })
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("canvas", { ref: canvas, "aria-hidden": true, style: { position: "absolute", zIndex: 30, maxWidth: "none", pointerEvents: "none", width: 0, height: 0, opacity: 0 } })
       ]
     }
   );
 }
 function GlassTabBar({ items: items2, value, defaultValue, onValueChange, className = "", style, children, ...bar }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(
     Tabs,
     {
       value,
@@ -40480,15 +40338,15 @@ function GlassTabBar({ items: items2, value, defaultValue, onValueChange, classN
         if (next2 !== null) onValueChange?.(next2);
       },
       className: "contents",
-      children: ({ value: chosen }) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(import_jsx_runtime41.Fragment, { children: [
+      children: ({ value: chosen }) => /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(import_jsx_runtime40.Fragment, { children: [
         children,
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("div", { className: `max-w-full ${className}`, style: { width: items2.length * 86 + 2 * ROW_IN, ...style }, children: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Bar2, { items: items2, value: chosen, ...bar }) })
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: `max-w-full ${className}`, style: { width: items2.length * 86 + 2 * ROW_IN, ...style }, children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Bar2, { items: items2, value: chosen, ...bar }) })
       ] })
     }
   );
 }
 function GlassTabBarPanel({ keepMounted = true, ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(TabsPanel, { keepMounted, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(TabsPanel, { keepMounted, ...rest2 });
 }
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/components/toast/toast-api.js
@@ -40656,11 +40514,11 @@ function writeHeight(el, name, height) {
     el.style.setProperty(name, `${height}px`);
   }
 }
-function focusAfterClose(toasts, closing, fallback7) {
+function focusAfterClose(toasts, closing, fallback6) {
   const index = toasts.indexOf(closing);
   const rest2 = toasts.filter((toast3) => toast3 !== closing);
   if (!rest2.length) {
-    return fallback7;
+    return fallback6;
   }
   return rest2[Math.min(Math.max(index, 0), rest2.length - 1)];
 }
@@ -41036,8 +40894,8 @@ function toastRegionApiBody(context2) {
   function moveFocusFrom(closing) {
     const { items: items2 } = store.get();
     const open = elements(context2, "root").filter(({ el, key }) => el === closing || !findItem(items2, key)?.leaving).map(({ el }) => el);
-    const fallback7 = returnTarget?.isConnected ? returnTarget : void 0;
-    focusAfterClose(open, closing, fallback7)?.focus({ preventScroll: true });
+    const fallback6 = returnTarget?.isConnected ? returnTarget : void 0;
+    focusAfterClose(open, closing, fallback6)?.focus({ preventScroll: true });
   }
   function layout() {
     const region = element("region");
@@ -41646,7 +41504,7 @@ var toastRegion = toastRegionPrimitive;
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/toast-parts.js
 var React18 = __toESM(require("react"), 1);
-var import_jsx_runtime42 = require("react/jsx-runtime");
+var import_jsx_runtime41 = require("react/jsx-runtime");
 var ToastContext = React18.createContext(null);
 function useToast(part) {
   const context2 = React18.useContext(ToastContext);
@@ -41656,7 +41514,7 @@ function useToast(part) {
   return context2;
 }
 function ToastRegion(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Region, { ...props, placed: true });
+  return /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Region, { ...props, placed: true });
 }
 function Region({
   toaster: toaster2,
@@ -41685,9 +41543,9 @@ function Region({
     placed,
     label: label2
   });
-  const list = (state) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("ol", { ...slotIn(region, "list"), children: state.toasts.map((item) => {
+  const list = (state) => /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("ol", { ...slotIn(region, "list"), children: state.toasts.map((item) => {
     const toast22 = item.toast;
-    return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastContext.Provider, { value: { region, toast: toast22 }, children: children ? children(toast22, item) : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(DataToast, { toast: toast22 }) }, toast22.id);
+    return /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(ToastContext.Provider, { value: { region, toast: toast22 }, children: children ? children(toast22, item) : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(DataToast, { toast: toast22 }) }, toast22.id);
   }) });
   const element = usePart(
     region,
@@ -41699,13 +41557,13 @@ function Region({
   return element && renderPopup(element, container);
 }
 function DataToast({ toast: toast22 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(Toast, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { children: [
-      toast22.title != null && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastTitle, {}),
-      toast22.description != null && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastDescription, {})
+  return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(Toast, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { children: [
+      toast22.title != null && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(ToastTitle, {}),
+      toast22.description != null && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(ToastDescription, {})
     ] }),
-    toast22.action && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastAction, {}),
-    toast22.cancel && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastClose, { action: toast22.cancel.onCancel, children: toast22.cancel.label })
+    toast22.action && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(ToastAction, {}),
+    toast22.cancel && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(ToastClose, { action: toast22.cancel.onCancel, children: toast22.cancel.label })
   ] });
 }
 function Toast(props) {
@@ -41715,12 +41573,12 @@ function Toast(props) {
 function ToastTitle({ children, ...props }) {
   const { toast: toast22 } = useToast("ToastTitle");
   const content = children ?? toast22.title;
-  return content == null ? null : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(TextPart, { text: "title", ...props, children: content });
+  return content == null ? null : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(TextPart, { text: "title", ...props, children: content });
 }
 function ToastDescription({ children, ...props }) {
   const { toast: toast22 } = useToast("ToastDescription");
   const content = children ?? toast22.description;
-  return content == null ? null : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(TextPart, { text: "description", ...props, children: content });
+  return content == null ? null : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(TextPart, { text: "description", ...props, children: content });
 }
 function TextPart({
   text: text4,
@@ -41731,7 +41589,7 @@ function TextPart({
 }
 function ToastAction(props) {
   const { toast: toast22 } = useToast("ToastAction");
-  return toast22.action || props.onAction ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ActionPart, { ...props }) : null;
+  return toast22.action || props.onAction ? /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(ActionPart, { ...props }) : null;
 }
 function ActionPart({
   onAction,
@@ -41770,7 +41628,7 @@ var createToaster2 = createToaster;
 var import_react28 = require("react");
 var import_react_dom4 = require("react-dom");
 init_engine();
-var import_jsx_runtime43 = require("react/jsx-runtime");
+var import_jsx_runtime42 = require("react/jsx-runtime");
 var TINT5 = 0.6;
 var BLUR4 = 10.25;
 var OPTICS8 = {
@@ -41966,8 +41824,8 @@ function GlassToaster({ children, gather = true, offset = 16, title, labels: lab
     "--glass-toast-tint": `${Math.min(1, Math.max(0, tint)) * 100}%`,
     "--glass-toast-blur": `${Math.max(0, blur)}px`
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(GlassContext2.Provider, { value: glass, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(GlassContext2.Provider, { value: glass, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
       ToastRegion,
       {
         "data-glass-skip": "",
@@ -41982,18 +41840,18 @@ function GlassToaster({ children, gather = true, offset = 16, title, labels: lab
         onFocus: focus,
         className: `group/toaster m-0 h-(--toast-front-height) [contain:layout] [-webkit-tap-highlight-color:transparent] [interpolate-size:numeric-only] w-[min(22.5rem,calc(100vw-2rem))] overflow-visible border-0 bg-transparent p-0 text-inherit data-[listed]:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*var(--glass-toast-gap)+var(--glass-toast-head))] ${className}`,
         ...rest2,
-        children: children ?? ((item) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(GlassToast, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "flex min-w-0 flex-1 flex-col gap-0.5 py-0.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastTitle, {}),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastDescription, {})
+        children: children ?? ((item) => /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(GlassToast, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "flex min-w-0 flex-1 flex-col gap-0.5 py-0.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastTitle, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastDescription, {})
           ] }),
-          item.cancel && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastClose, { action: item.cancel.onCancel, children: item.cancel.label }),
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastAction, {})
+          item.cancel && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastClose, { action: item.cancel.onCancel, children: item.cancel.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastAction, {})
         ] }))
       }
     ),
     region && (count2 > 1 || kept) && (0, import_react_dom4.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
         ToastHead,
         {
           shown: headed,
@@ -42013,7 +41871,7 @@ function GlassToaster({ children, gather = true, offset = 16, title, labels: lab
 }
 var Reaching = (0, import_react28.createContext)(false);
 function Face({ word, at, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassReveal, { word, shown: (0, import_react28.useContext)(Reaching) === (at === "reach"), children });
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassReveal, { word, shown: (0, import_react28.useContext)(Reaching) === (at === "reach"), children });
 }
 function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onClear }) {
   const row = (0, import_react28.useRef)(null);
@@ -42050,7 +41908,7 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
   const icon3 = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "pointer-events-none size-3" };
   const pill = `gap-0! transition-[padding] ${GLASS_REVEAL}`;
   const fade2 = `transition-opacity duration-300 ease-out ${shown ? "opacity-100" : "opacity-0"}`;
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(
     "div",
     {
       ref: row,
@@ -42058,12 +41916,12 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
       className: `absolute inset-x-0 h-11 transition-[translate] duration-300 ease-out motion-reduce:transition-none ${side === "top" ? "top-0" : "bottom-0"} ${shown ? "" : `pointer-events-none ${lift ? "" : "translate-y-2"}`}`,
       style: lift ? { translate: `0 calc(${lift} + ${shown ? 0 : 8}px)` } : void 0,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute", style: { top: -HAZE.top, bottom: -HAZE.bottom, left: cut.left - reach, right: cut.right - reach }, children: haze.map((layer, i) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { className: `absolute inset-0 ${fade2}`, style: { backdropFilter: layer.blur, WebkitBackdropFilter: layer.blur, maskImage: layer.mask, WebkitMaskImage: layer.mask, maskComposite: "intersect", WebkitMaskComposite: "source-in" } }, i)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: `relative flex h-full items-center gap-2 pr-1.5 pl-4 group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade2}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { className: "min-w-0 flex-1 truncate text-[15px] font-semibold", children: title }),
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(Reaching.Provider, { value: clearing, children: [
-            less !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassButton, { size: "sm", tint: 1, pull: false, "aria-label": less, onClick: onLess, className: `${pill} ${clearing ? "px-2.5!" : "px-3.5!"}`, children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Face, { word: less, at: "rest", children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("svg", { ...icon3, children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: side === "top" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }) }) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute", style: { top: -HAZE.top, bottom: -HAZE.bottom, left: cut.left - reach, right: cut.right - reach }, children: haze.map((layer, i) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { className: `absolute inset-0 ${fade2}`, style: { backdropFilter: layer.blur, WebkitBackdropFilter: layer.blur, maskImage: layer.mask, WebkitMaskImage: layer.mask, maskComposite: "intersect", WebkitMaskComposite: "source-in" } }, i)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: `relative flex h-full items-center gap-2 pr-1.5 pl-4 group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade2}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { className: "min-w-0 flex-1 truncate text-[15px] font-semibold", children: title }),
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(Reaching.Provider, { value: clearing, children: [
+            less !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassButton, { size: "sm", tint: 1, pull: false, "aria-label": less, onClick: onLess, className: `${pill} ${clearing ? "px-2.5!" : "px-3.5!"}`, children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Face, { word: less, at: "rest", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("svg", { ...icon3, children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: side === "top" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }) }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
               GlassButton,
               {
                 size: "sm",
@@ -42076,7 +41934,7 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
                 onFocus: (event) => event.target.matches(":focus-visible") && setClearing(true),
                 onBlur: () => setClearing(false),
                 className: `${pill} ${clearing ? "px-3.5!" : "px-2.5!"}`,
-                children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Face, { word: clear, at: "reach", children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("svg", { ...icon3, children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) }) })
+                children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Face, { word: clear, at: "reach", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("svg", { ...icon3, children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) }) })
               }
             )
           ] })
@@ -42150,7 +42008,7 @@ function GlassToast({ children, icon: icon3, className = "", ...rest2 }) {
     };
   }, []);
   const corners = /(^|\s)!?rounded-/.test(className) ? "" : "rounded-[22px]";
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(
     Toast,
     {
       "data-glass-host": "",
@@ -42159,78 +42017,78 @@ function GlassToast({ children, icon: icon3, className = "", ...rest2 }) {
       className: `group/toast ${side === "top" ? FROM_TOP : FROM_BOTTOM} ${PLACE} ${MOTION2} ${corners} ${FALLBACK2} text-sm outline-none select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${className}`,
       ...rest2,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassLayer, { material: "clear", tint: glass.tint, blur: glass.blur, swell: false, slack: SLACK2, optics: glass.optics }),
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_10px_30px_rgb(0_0_0/0.1)]", style: { zIndex: -2 } }),
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassLayer, { material: "clear", tint: glass.tint, blur: glass.blur, swell: false, slack: SLACK2, optics: glass.optics }),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_10px_30px_rgb(0_0_0/0.1)]", style: { zIndex: -2 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
           "div",
           {
             ref: inner,
             className: "flex h-full items-center gap-3 overflow-hidden rounded-[inherit] py-3 pr-3 pl-4 transition-opacity duration-200 group-[:not([data-front])]/toast:opacity-(--glass-toast-open) group-[:not([data-front])]/toast:[transition-delay:calc((1-var(--glass-toast-open))*300ms)] motion-safe:group-data-[ending-style]/toast:[filter:blur(var(--glass-toast-leave-blur,10px))] motion-safe:group-data-[ending-style]/toast:[transition:filter_var(--glass-toast-leave,.15s)_linear(0.2,0.55,0.8,0.93,1)]",
-            children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(ToastContent, { icon: icon3, children })
+            children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastContent, { icon: icon3, children })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(ToastCorner, {})
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastCorner, {})
       ]
     }
   );
 }
 function ToastContent({ icon: icon3, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(import_jsx_runtime43.Fragment, { children: [
-    icon3 === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(TypeIcon, {}) : icon3,
-    children ?? /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(import_jsx_runtime43.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "flex min-w-0 flex-1 flex-col gap-0.5 py-0.5", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastTitle, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastDescription, {})
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
+    icon3 === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(TypeIcon, {}) : icon3,
+    children ?? /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "flex min-w-0 flex-1 flex-col gap-0.5 py-0.5", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastTitle, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastDescription, {})
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(GlassToastAction, {})
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(GlassToastAction, {})
     ] })
   ] });
 }
 function GlassToastTitle({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(ToastTitle, { className: `leading-snug font-semibold ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastTitle, { className: `leading-snug font-semibold ${className}`, ...rest2 });
 }
 function GlassToastDescription({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(ToastDescription, { className: `leading-snug opacity-70 ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastDescription, { className: `leading-snug opacity-70 ${className}`, ...rest2 });
 }
 function GlassToastAction({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(ToastAction, { "data-glass-pick": "", className: `${BUTTON} bg-current/10 hover:bg-current/15 ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastAction, { "data-glass-pick": "", className: `${BUTTON} bg-current/10 hover:bg-current/15 ${className}`, ...rest2 });
 }
 function GlassToastClose({ className = "", ...rest2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(ToastClose, { "data-glass-pick": "", className: `${BUTTON} -mx-1.5 px-2.5 opacity-70 hover:opacity-100 ${className}`, ...rest2 });
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(ToastClose, { "data-glass-pick": "", className: `${BUTTON} -mx-1.5 px-2.5 opacity-70 hover:opacity-100 ${className}`, ...rest2 });
 }
 function ToastCorner() {
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
     ToastClose,
     {
       "aria-label": "Close",
       className: "absolute -top-1.5 -left-1.5 z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100",
-      children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.75, strokeLinecap: "round", className: "pointer-events-none size-2.5", children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) })
+      children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("svg", { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.75, strokeLinecap: "round", className: "pointer-events-none size-2.5", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) })
     }
   );
 }
 function TypeIcon() {
   const show = "hidden size-5 shrink-0";
   const stroke2 = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-  return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(import_jsx_runtime43.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=success]/toast:block`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.35" }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { "data-glass-draw": "", d: "M8 12.5l2.75 2.75L16 9.5" })
+  return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=success]/toast:block`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.35" }),
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { "data-glass-draw": "", d: "M8 12.5l2.75 2.75L16 9.5" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=info]/toast:block`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.35" }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M12 11v5.5M12 7.75v.01" })
+    /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=info]/toast:block`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.35" }),
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M12 11v5.5M12 7.75v.01" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=warning]/toast:block`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M12 4.5l8.5 14.5h-17z", opacity: "0.35" }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M12 10.5v3.75M12 16.9v.01" })
+    /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=warning]/toast:block`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M12 4.5l8.5 14.5h-17z", opacity: "0.35" }),
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M12 10.5v3.75M12 16.9v.01" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=error]/toast:block`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.35" }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M9 9l6 6M15 9l-6 6" })
+    /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("svg", { ...stroke2, className: `${show} group-data-[type=error]/toast:block`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.35" }),
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M9 9l6 6M15 9l-6 6" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("svg", { ...stroke2, "data-glass-spin": "", className: `${show} group-data-[type=loading]/toast:block`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.2" }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d: "M21 12a9 9 0 0 0-9-9" })
+    /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("svg", { ...stroke2, "data-glass-spin": "", className: `${show} group-data-[type=loading]/toast:block`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("circle", { cx: "12", cy: "12", r: "9", opacity: "0.2" }),
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("path", { d: "M21 12a9 9 0 0 0-9-9" })
     ] })
   ] });
 }
@@ -42382,7 +42240,7 @@ function useGlassCanvas(spec) {
 }
 
 // vendor/liquid-glass/controls/Icon.tsx
-var import_jsx_runtime44 = require("react/jsx-runtime");
+var import_jsx_runtime43 = require("react/jsx-runtime");
 var iconShapes = {
   sun: {
     circles: [[12, 12, 4]],
@@ -42408,7 +42266,7 @@ var iconShapes = {
 };
 function Icon({ name = "sparkle", size = 15, strokeWidth = 2, className }) {
   const shape = iconShapes[name];
-  return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(
     "svg",
     {
       width: size,
@@ -42422,8 +42280,8 @@ function Icon({ name = "sparkle", size = 15, strokeWidth = 2, className }) {
       "aria-hidden": "true",
       className,
       children: [
-        shape.circles?.map(([cx, cy, r]) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("circle", { cx, cy, r }, `${cx}-${cy}-${r}`)),
-        shape.paths.map((d) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("path", { d }, d))
+        shape.circles?.map(([cx, cy, r]) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("circle", { cx, cy, r }, `${cx}-${cy}-${r}`)),
+        shape.paths.map((d) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("path", { d }, d))
       ]
     }
   );
@@ -42457,7 +42315,7 @@ function useElementSize() {
 }
 
 // vendor/liquid-glass/controls/RangeSlider.tsx
-var import_jsx_runtime45 = require("react/jsx-runtime");
+var import_jsx_runtime44 = require("react/jsx-runtime");
 var TRACK2 = 32;
 var LENS = { w: 245, h: 120 };
 var REST2 = { w: 132, h: 68 };
@@ -42590,12 +42448,12 @@ function RangeSlider({
     drag2.current = null;
     sim.current.pressed = false;
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)(Field, { "data-theme": theme, className: "flex w-full max-w-md flex-col gap-2", children: [
-    (label2 || showValue) && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "flex items-center justify-between px-1 text-[13px] font-medium", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(FieldLabel, { className: "text-neutral-900 dark:text-white", children: label2 }),
-      showValue && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(GlassCounter, { value: current, format: { maximumFractionDigits: 20 }, follow: true, className: "text-neutral-500" })
+  return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(Field, { "data-theme": theme, className: "flex w-full max-w-md flex-col gap-2", children: [
+    (label2 || showValue) && /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "flex items-center justify-between px-1 text-[13px] font-medium", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(FieldLabel, { className: "text-neutral-900 dark:text-white", children: label2 }),
+      showValue && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(GlassCounter, { value: current, format: { maximumFractionDigits: 20 }, follow: true, className: "text-neutral-500" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(
       Slider,
       {
         value: current,
@@ -42607,8 +42465,8 @@ function RangeSlider({
         name,
         className: "flex items-center gap-4 text-neutral-500",
         children: [
-          startIcon !== "none" && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Icon, { name: startIcon, size: Math.max(14, trackHeights[size] + 4), className: "relative z-10" }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)(
+          startIcon !== "none" && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Icon, { name: startIcon, size: Math.max(14, trackHeights[size] + 4), className: "relative z-10" }),
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(
             SliderTrack,
             {
               ref: areaRef,
@@ -42619,7 +42477,7 @@ function RangeSlider({
               className: "relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]",
               style: { height: areaH },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(
                   "canvas",
                   {
                     ref: canvasRef,
@@ -42634,9 +42492,9 @@ function RangeSlider({
                     }
                   }
                 ),
-                failed && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { "aria-hidden": "true", className: "pointer-events-none absolute inset-0", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { className: "absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]", style: { height: TRACK2 * unit }, children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { className: "absolute inset-y-0 left-0 rounded-full", style: { width: `${fraction * 100}%`, background: color ?? glassTokens.light.accent } }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+                failed && /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("span", { "aria-hidden": "true", className: "pointer-events-none absolute inset-0", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("span", { className: "absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]", style: { height: TRACK2 * unit }, children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("span", { className: "absolute inset-y-0 left-0 rounded-full", style: { width: `${fraction * 100}%`, background: color ?? glassTokens.light.accent } }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(
                     "span",
                     {
                       className: "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/10 bg-white",
@@ -42644,11 +42502,11 @@ function RangeSlider({
                     }
                   )
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(SliderThumb, { className: "pointer-events-none size-px" })
+                /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(SliderThumb, { className: "pointer-events-none size-px" })
               ]
             }
           ),
-          endIcon !== "none" && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Icon, { name: endIcon, size: Math.max(14, trackHeights[size] + 4), className: "relative z-10" })
+          endIcon !== "none" && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Icon, { name: endIcon, size: Math.max(14, trackHeights[size] + 4), className: "relative z-10" })
         ]
       }
     )
@@ -42868,7 +42726,7 @@ var switchDefinition = /* @__PURE__ */ definePrimitive({
 var switchPrimitive = switchDefinition;
 
 // node_modules/.pnpm/@ui-sdk+react@0.1.0-beta.13_561a065a620f3d90820cd4281d451512/node_modules/@ui-sdk/react/dist/switch.js
-var import_jsx_runtime46 = require("react/jsx-runtime");
+var import_jsx_runtime45 = require("react/jsx-runtime");
 var parts12 = createParts(switchPrimitive, { root: "button", thumb: "span" });
 function SwitchInput() {
   return usePart(switchPrimitive, "input", {}, {}, "input");
@@ -42880,13 +42738,13 @@ function Switch({
   ...props
 }) {
   const field4 = useFieldControl();
-  return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
     parts12.Root,
     {
       ...props,
       disabled: disabled || field4?.disabled,
       name: name ?? field4?.name,
-      render: controlRender(field4, "button", render, /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(SwitchInput, {}))
+      render: controlRender(field4, "button", render, /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(SwitchInput, {}))
     }
   );
 }
@@ -42895,7 +42753,7 @@ var SwitchThumb = parts12.Thumb;
 // vendor/liquid-glass/controls/Switch.tsx
 var import_react32 = require("react");
 init_tokens();
-var import_jsx_runtime47 = require("react/jsx-runtime");
+var import_jsx_runtime46 = require("react/jsx-runtime");
 var TRACK3 = { w: 137, h: 60 };
 var KNOB = { w: 81, h: 51 };
 var PAD3 = (TRACK3.h - KNOB.h) / 2;
@@ -43013,7 +42871,7 @@ function Switch2({
     pointerToggled.current = true;
     setOn(next2);
   };
-  const control = /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)(
+  const control = /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)(
     Switch,
     {
       id,
@@ -43032,7 +42890,7 @@ function Switch2({
       className: `relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`,
       style: { width: w, height: h },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
           "canvas",
           {
             ref: canvasRef,
@@ -43047,9 +42905,9 @@ function Switch2({
             }
           }
         ),
-        failed && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("span", { "aria-hidden": "true", className: "pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "absolute inset-0 motion-safe:transition-opacity motion-safe:duration-200", style: { background: color ?? glassTokens.light.accent, opacity: on2 ? 1 : 0 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(
+        failed && /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { "aria-hidden": "true", className: "pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "absolute inset-0 motion-safe:transition-opacity motion-safe:duration-200", style: { background: color ?? glassTokens.light.accent, opacity: on2 ? 1 : 0 } }),
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
             "span",
             {
               className: "absolute rounded-full border border-black/10 bg-white motion-safe:transition-transform motion-safe:duration-200",
@@ -43060,14 +42918,110 @@ function Switch2({
       ]
     }
   );
-  if (!label2) return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { "data-theme": theme, className: "inline-flex", children: control });
-  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { "data-theme": theme, className: `inline-flex items-center gap-3 ${labelSide === "left" ? "flex-row-reverse" : ""}`, children: [
+  if (!label2) return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { "data-theme": theme, className: "inline-flex", children: control });
+  return /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { "data-theme": theme, className: `inline-flex items-center gap-3 ${labelSide === "left" ? "flex-row-reverse" : ""}`, children: [
     control,
-    /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("label", { htmlFor: id, className: "relative flex cursor-pointer flex-col select-none", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "text-[13px] font-medium text-neutral-900 dark:text-white", children: label2 }),
-      description && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "text-[12px] text-neutral-500", children: description })
+    /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("label", { htmlFor: id, className: "relative flex cursor-pointer flex-col select-none", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "text-[13px] font-medium text-neutral-900 dark:text-white", children: label2 }),
+      description && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "text-[12px] text-neutral-500", children: description })
     ] })
   ] });
+}
+
+// src/client/icons.tsx
+var import_jsx_runtime47 = require("react/jsx-runtime");
+var stroke = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.7,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+  focusable: false
+};
+function DropletIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M12 3.2c3.2 4 5.3 6.8 5.3 10a5.3 5.3 0 0 1-10.6 0c0-3.2 2.1-6 5.3-10Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M9.4 13.6a2.8 2.8 0 0 0 2.8 2.5", opacity: ".6" })
+  ] });
+}
+function PlusIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M12 5.5v13M5.5 12h13" }) });
+}
+function DownloadIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M12 4v10M8 10l4 4 4-4M5 19h14" }) });
+}
+function CloseIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "m6.5 6.5 11 11M17.5 6.5l-11 11" }) });
+}
+function SunIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("circle", { cx: "12", cy: "12", r: "3.7" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" })
+  ] });
+}
+function MoonIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M20.4 14.3A8.8 8.8 0 0 1 9.7 3.6a8.8 8.8 0 1 0 10.7 10.7Z" }) });
+}
+function LayersIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "m12 3.5 8.3 4.3L12 12.1 3.7 7.8 12 3.5Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "m4.4 11.6 7.6 4 7.6-4M4.4 15.5l7.6 4 7.6-4", opacity: ".65" })
+  ] });
+}
+function InfoIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M12 11v5.5M12 7.6v.2" })
+  ] });
+}
+function ChevronDownIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "m6.5 9.25 5.5 5.5 5.5-5.5" }) });
+}
+function CopyIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("rect", { x: "8.5", y: "8.5", width: "11", height: "11", rx: "2.2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M15.5 8.5V6.2a1.7 1.7 0 0 0-1.7-1.7H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3" })
+  ] });
+}
+function ClipboardIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("rect", { x: "5.5", y: "4.5", width: "13", height: "16", rx: "2.2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M9 4.5V3.8a1.3 1.3 0 0 1 1.3-1.3h3.4A1.3 1.3 0 0 1 15 3.8v.7M9 10h6M9 14h6" })
+  ] });
+}
+function PaletteIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2.2-.8 2.2-1.8 0-1.6-1.3-1.8-1.3-3 0-1.2 1-1.9 2.4-1.9h1.2c2.2 0 4-1.6 4-4.1 0-3.4-3.6-6.2-8.5-6.2Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M7.4 11.2h.1M9.8 7.8h.1M14.2 7.7h.1M17 10.6h.1", strokeWidth: "2.4" })
+  ] });
+}
+function SlidersIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("svg", { ...stroke, ...props, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { d: "M4 7h5M13 7h7M4 17h9M17 17h3M4 12h1M9 12h11" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("circle", { cx: "11", cy: "7", r: "2", fill: "var(--lg-icon-bg, transparent)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("circle", { cx: "15", cy: "17", r: "2", fill: "var(--lg-icon-bg, transparent)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("circle", { cx: "7", cy: "12", r: "2", fill: "var(--lg-icon-bg, transparent)" })
+  ] });
+}
+
+// src/client/resize-targets.ts
+function resizeTargets(schedule) {
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+  let previous = /* @__PURE__ */ new Set();
+  return {
+    sync(elements2) {
+      const next2 = new Set(elements2);
+      for (const node of previous) if (!next2.has(node)) observer?.unobserve(node);
+      for (const node of next2) if (!previous.has(node)) observer?.observe(node);
+      previous = next2;
+    },
+    disconnect() {
+      observer?.disconnect();
+      previous.clear();
+    }
+  };
 }
 
 // src/client/composer-button-skins.tsx
@@ -43083,7 +43037,7 @@ function ComposerButtonSkins({ surface, tint }) {
   const positionedRef = (0, import_react33.useRef)(/* @__PURE__ */ new Map());
   (0, import_react33.useEffect)(() => {
     let raf = 0;
-    let resizeObserver;
+    const targets = resizeTargets(() => schedule());
     const findButtons = () => Array.from(
       document.querySelectorAll(
         '[data-composer-card] button, [class*="_pageHead"] button, [class*="_pageHead"] [role="button"], [class*="_emptyAction"]'
@@ -43171,13 +43125,7 @@ function ComposerButtonSkins({ surface, tint }) {
         sigRef.current = signature;
         setSkins(next2);
       }
-      resizeObserver?.disconnect();
-      const card = document.querySelector("[data-composer-card]");
-      if (card !== null && typeof ResizeObserver !== "undefined") {
-        resizeObserver = new ResizeObserver(schedule);
-        resizeObserver.observe(card);
-        for (const button2 of buttons) resizeObserver.observe(button2);
-      }
+      targets.sync([...document.querySelectorAll("[data-composer-card]"), ...buttons]);
     };
     const schedule = () => {
       if (raf === 0) raf = requestAnimationFrame(measure);
@@ -43194,7 +43142,7 @@ function ComposerButtonSkins({ surface, tint }) {
       portals.disconnect();
       window.clearInterval(poll);
       document.removeEventListener("click", onClick, true);
-      resizeObserver?.disconnect();
+      targets.disconnect();
       window.removeEventListener("resize", schedule);
       for (const [button2, previous] of hiddenRef.current) {
         if (button2.isConnected) {
@@ -43258,62 +43206,81 @@ function ComposerButtonSkins({ surface, tint }) {
   ), skin.parent, skin.id)) });
 }
 
-// src/client/composer-glass-card.tsx
+// src/client/workspace-view-glass.tsx
 var import_react34 = require("react");
 var import_react_dom6 = require("react-dom");
 var import_jsx_runtime49 = require("react/jsx-runtime");
+function WorkspaceViewGlass({ settings: settings2 }) {
+  const [host2, setHost] = (0, import_react34.useState)(null);
+  (0, import_react34.useLayoutEffect)(() => {
+    const sync = () => setHost(document.querySelector(
+      '[data-menu-material][class*="_viewOptionsMenu"] > [class*="_material"]'
+    ));
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true });
+    sync();
+    return () => observer.disconnect();
+  }, []);
+  (0, import_react34.useLayoutEffect)(() => {
+    const menu2 = host2?.parentElement;
+    if (!menu2 || menu2.hasAttribute("data-glass-skip")) return;
+    menu2.setAttribute("data-glass-skip", "");
+    return () => menu2.removeAttribute("data-glass-skip");
+  }, [host2]);
+  return host2 && (0, import_react_dom6.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+      GlassCard,
+      {
+        "aria-hidden": "true",
+        "data-glass-fit": "",
+        className: "lg-workspace-view-glass",
+        surface: settings2.surface,
+        tint: settings2.tint / 100,
+        blur: settings2.blur,
+        style: { position: "absolute", inset: 0, pointerEvents: "none", borderRadius: "inherit" }
+      }
+    ),
+    host2
+  );
+}
+
+// src/client/composer-glass-card.tsx
+var import_react35 = require("react");
+var import_react_dom7 = require("react-dom");
+var import_jsx_runtime50 = require("react/jsx-runtime");
 function ComposerGlassCard({ surface, tint, blur }) {
-  const [glass, setGlass] = (0, import_react34.useState)([]);
-  const glassRef = (0, import_react34.useRef)([]);
-  (0, import_react34.useEffect)(() => {
+  const [glass, setGlass] = (0, import_react35.useState)([]);
+  const claimedRef = (0, import_react35.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react35.useEffect)(() => {
     let raf = 0;
-    let resizeObserver;
-    const measure = () => {
+    const release3 = (card) => {
+      if (!claimedRef.current.has(card)) return;
+      const previousSkip = claimedRef.current.get(card) ?? null;
+      card.removeAttribute("data-lg-glass-backed");
+      if (previousSkip === null) card.removeAttribute("data-glass-skip");
+      else card.setAttribute("data-glass-skip", previousSkip);
+      claimedRef.current.delete(card);
+    };
+    const releaseAll = () => {
+      for (const card of [...claimedRef.current.keys()]) release3(card);
+    };
+    const collect = () => {
       raf = 0;
-      const cards = Array.from(document.querySelectorAll("[data-composer-card]"));
-      const next2 = [];
+      const cards = document.querySelector('[role="dialog"][aria-modal="true"]') ? [] : Array.from(document.querySelectorAll("[data-composer-card]"));
+      const keep2 = new Set(cards);
+      for (const card of claimedRef.current.keys()) {
+        if (!keep2.has(card)) release3(card);
+      }
       for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) continue;
-        const parent = card.parentElement;
-        if (parent === null) continue;
-        if (!card.hasAttribute("data-lg-glass-backed")) card.setAttribute("data-lg-glass-backed", "");
-        next2.push({
-          card,
-          parent,
-          left: card.offsetLeft,
-          top: card.offsetTop,
-          width: Math.round(rect.width),
-          height: Math.round(rect.height)
-        });
+        if (claimedRef.current.has(card)) continue;
+        claimedRef.current.set(card, card.getAttribute("data-glass-skip"));
+        card.setAttribute("data-glass-skip", "");
+        card.setAttribute("data-lg-glass-backed", "");
       }
-      setGlass((previous) => {
-        if (previous.length === next2.length) {
-          let same = true;
-          for (let index = 0; index < next2.length; index += 1) {
-            const a = previous[index];
-            const b = next2[index];
-            if (a.card !== b.card || a.parent !== b.parent || a.left !== b.left || a.top !== b.top || a.width !== b.width || a.height !== b.height) {
-              same = false;
-              break;
-            }
-          }
-          if (same) {
-            glassRef.current = previous;
-            return previous;
-          }
-        }
-        glassRef.current = next2;
-        return next2;
-      });
-      resizeObserver?.disconnect();
-      if (typeof ResizeObserver !== "undefined") {
-        resizeObserver = new ResizeObserver(schedule);
-        for (const card of cards) resizeObserver.observe(card);
-      }
+      setGlass((previous) => previous.length === cards.length && cards.every((card, i) => previous[i] === card) ? previous : cards);
     };
     const schedule = () => {
-      if (raf === 0) raf = requestAnimationFrame(measure);
+      if (raf === 0) raf = requestAnimationFrame(collect);
     };
     schedule();
     const portals = new MutationObserver(schedule);
@@ -43324,15 +43291,15 @@ function ComposerGlassCard({ surface, tint, blur }) {
       if (raf !== 0) cancelAnimationFrame(raf);
       portals.disconnect();
       window.clearInterval(poll);
-      resizeObserver?.disconnect();
       window.removeEventListener("resize", schedule);
-      for (const item of glassRef.current) item.card.removeAttribute("data-lg-glass-backed");
+      releaseAll();
     };
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(import_jsx_runtime49.Fragment, { children: glass.map((item, index) => (0, import_react_dom6.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(import_jsx_runtime50.Fragment, { children: glass.map((card, index) => (0, import_react_dom7.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
     GlassCard,
     {
       "aria-hidden": "true",
+      "data-glass-fit": "",
       className: "lg-composer-glass",
       surface,
       tintAmount: "default",
@@ -43340,193 +43307,26 @@ function ComposerGlassCard({ surface, tint, blur }) {
       blur,
       style: {
         position: "absolute",
-        left: item.left,
-        top: item.top,
-        width: item.width,
-        height: item.height,
-        zIndex: 0,
+        inset: 0,
+        zIndex: -1,
         pointerEvents: "none",
-        borderRadius: "var(--dsw-radius-panel, 1.75rem)"
+        borderRadius: "inherit"
       }
     }
-  ), item.parent, `lg-composer-glass-${String(index)}`)) });
-}
-
-// src/client/dock-glass-cards.tsx
-var import_react35 = require("react");
-var import_react_dom7 = require("react-dom");
-var import_jsx_runtime50 = require("react/jsx-runtime");
-var DOCK_CARD_SELECTOR = '[data-goal-bar] > div:not([data-glass-host]), [data-testid="todo-panel"]';
-function DockGlassCards({ surface, tint, blur }) {
-  const [glass, setGlass] = (0, import_react35.useState)([]);
-  const glassRef = (0, import_react35.useRef)([]);
-  (0, import_react35.useEffect)(() => {
-    let raf = 0;
-    let resizeObserver;
-    const measure = () => {
-      raf = 0;
-      const cards = Array.from(document.querySelectorAll(DOCK_CARD_SELECTOR));
-      const next2 = [];
-      for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) continue;
-        const parent = card.parentElement;
-        if (parent === null) continue;
-        if (!card.hasAttribute("data-lg-glass-backed")) card.setAttribute("data-lg-glass-backed", "");
-        next2.push({
-          card,
-          parent,
-          left: card.offsetLeft,
-          top: card.offsetTop,
-          width: Math.round(rect.width),
-          height: Math.round(rect.height)
-        });
-      }
-      setGlass((previous) => {
-        if (previous.length === next2.length) {
-          let same = true;
-          for (let index = 0; index < next2.length; index += 1) {
-            const a = previous[index];
-            const b = next2[index];
-            if (a.card !== b.card || a.parent !== b.parent || a.left !== b.left || a.top !== b.top || a.width !== b.width || a.height !== b.height) {
-              same = false;
-              break;
-            }
-          }
-          if (same) {
-            glassRef.current = previous;
-            return previous;
-          }
-        }
-        glassRef.current = next2;
-        return next2;
-      });
-      resizeObserver?.disconnect();
-      if (typeof ResizeObserver !== "undefined") {
-        resizeObserver = new ResizeObserver(schedule);
-        for (const card of cards) resizeObserver.observe(card);
-      }
-    };
-    const schedule = () => {
-      if (raf === 0) raf = requestAnimationFrame(measure);
-    };
-    schedule();
-    const poll = window.setInterval(schedule, 400);
-    window.addEventListener("resize", schedule);
-    return () => {
-      if (raf !== 0) cancelAnimationFrame(raf);
-      window.clearInterval(poll);
-      window.removeEventListener("resize", schedule);
-      resizeObserver?.disconnect();
-      for (const item of glassRef.current) item.card.removeAttribute("data-lg-glass-backed");
-    };
-  }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(import_jsx_runtime50.Fragment, { children: glass.map((item, index) => (0, import_react_dom7.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
-    GlassCard,
-    {
-      "aria-hidden": "true",
-      className: "lg-dock-glass",
-      surface,
-      tintAmount: "default",
-      tint,
-      blur,
-      style: {
-        position: "absolute",
-        left: item.left,
-        top: item.top,
-        width: item.width,
-        height: item.height,
-        zIndex: 0,
-        pointerEvents: "none",
-        borderRadius: "var(--dsw-radius-lg, 1rem)"
-      }
-    }
-  ), item.parent, `lg-dock-glass-${String(index)}`)) });
-}
-
-// src/client/settings-glass-card.tsx
-var import_react36 = require("react");
-var import_react_dom8 = require("react-dom");
-var import_jsx_runtime51 = require("react/jsx-runtime");
-function SettingsGlassCard({ surface, tint, blur }) {
-  const [glass, setGlass] = (0, import_react36.useState)(null);
-  (0, import_react36.useEffect)(() => {
-    let raf = 0;
-    let resizeObserver;
-    const measure = () => {
-      raf = 0;
-      const panel = document.querySelector('[data-shortcut-modal="settings"]');
-      const overlay = panel?.parentElement;
-      if (panel === null || panel === void 0 || overlay === null || overlay === void 0) {
-        setGlass(null);
-        return;
-      }
-      if (!panel.hasAttribute("data-lg-glass-backed")) panel.setAttribute("data-lg-glass-backed", "");
-      const rect = panel.getBoundingClientRect();
-      const next2 = {
-        overlay,
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height)
-      };
-      setGlass((previous) => previous !== null && previous.overlay === next2.overlay && previous.left === next2.left && previous.top === next2.top && previous.width === next2.width && previous.height === next2.height ? previous : next2);
-      resizeObserver?.disconnect();
-      if (typeof ResizeObserver !== "undefined") {
-        resizeObserver = new ResizeObserver(schedule);
-        resizeObserver.observe(panel);
-      }
-    };
-    const schedule = () => {
-      if (raf === 0) raf = requestAnimationFrame(measure);
-    };
-    schedule();
-    const portals = new MutationObserver(schedule);
-    portals.observe(document.body, { childList: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      if (raf !== 0) cancelAnimationFrame(raf);
-      portals.disconnect();
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", schedule);
-      const panel = document.querySelector('[data-shortcut-modal="settings"]');
-      panel?.removeAttribute("data-lg-glass-backed");
-    };
-  }, []);
-  if (glass === null) return null;
-  return (0, import_react_dom8.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
-    GlassCard,
-    {
-      "aria-hidden": "true",
-      className: "lg-settings-glass",
-      surface,
-      tintAmount: "default",
-      tint,
-      blur,
-      style: {
-        position: "fixed",
-        left: glass.left,
-        top: glass.top,
-        width: glass.width,
-        height: glass.height,
-        zIndex: 0,
-        pointerEvents: "none"
-      }
-    }
-  ), glass.overlay);
+  ), card, `lg-composer-glass-${String(index)}`)) });
 }
 
 // src/client/settings-switch-skins.tsx
-var import_react37 = require("react");
-var import_react_dom9 = require("react-dom");
-var import_jsx_runtime52 = require("react/jsx-runtime");
+var import_react36 = require("react");
+var import_react_dom8 = require("react-dom");
+var import_jsx_runtime51 = require("react/jsx-runtime");
 function SettingsSwitchSkins({ theme, color }) {
-  const [skins, setSkins] = (0, import_react37.useState)([]);
-  const sigRef = (0, import_react37.useRef)("");
-  const idsRef = (0, import_react37.useRef)(/* @__PURE__ */ new WeakMap());
-  const idSeqRef = (0, import_react37.useRef)(0);
-  const hiddenRef = (0, import_react37.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react37.useEffect)(() => {
+  const [skins, setSkins] = (0, import_react36.useState)([]);
+  const sigRef = (0, import_react36.useRef)("");
+  const idsRef = (0, import_react36.useRef)(/* @__PURE__ */ new WeakMap());
+  const idSeqRef = (0, import_react36.useRef)(0);
+  const hiddenRef = (0, import_react36.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react36.useEffect)(() => {
     let raf = 0;
     let observedPanel = null;
     let panelObserver = null;
@@ -43653,7 +43453,7 @@ function SettingsSwitchSkins({ theme, color }) {
       anchors2.clear();
     };
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(import_jsx_runtime52.Fragment, { children: skins.map((skin) => (0, import_react_dom9.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(import_jsx_runtime51.Fragment, { children: skins.map((skin) => (0, import_react_dom8.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
     "div",
     {
       className: "lg-switch-skin-slot",
@@ -43664,7 +43464,7 @@ function SettingsSwitchSkins({ theme, color }) {
           control.setAttribute("aria-label", skin.label);
         }
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
         Switch2,
         {
           label: "",
@@ -43684,9 +43484,9 @@ function SettingsSwitchSkins({ theme, color }) {
 }
 
 // src/client/settings-select-skins.tsx
-var import_react38 = require("react");
-var import_react_dom10 = require("react-dom");
-var import_jsx_runtime53 = require("react/jsx-runtime");
+var import_react37 = require("react");
+var import_react_dom9 = require("react-dom");
+var import_jsx_runtime52 = require("react/jsx-runtime");
 function fiberValue(button2, key) {
   return button2[key];
 }
@@ -43718,12 +43518,12 @@ function readSource(button2) {
   return null;
 }
 function SettingsSelectSkins({ surface }) {
-  const [skins, setSkins] = (0, import_react38.useState)([]);
-  const sigRef = (0, import_react38.useRef)("");
-  const idsRef = (0, import_react38.useRef)(/* @__PURE__ */ new WeakMap());
-  const idSeqRef = (0, import_react38.useRef)(0);
-  const hiddenRef = (0, import_react38.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react38.useEffect)(() => {
+  const [skins, setSkins] = (0, import_react37.useState)([]);
+  const sigRef = (0, import_react37.useRef)("");
+  const idsRef = (0, import_react37.useRef)(/* @__PURE__ */ new WeakMap());
+  const idSeqRef = (0, import_react37.useRef)(0);
+  const hiddenRef = (0, import_react37.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react37.useEffect)(() => {
     let raf = 0;
     let observedPanel = null;
     let panelObserver = null;
@@ -43852,7 +43652,7 @@ function SettingsSelectSkins({ surface }) {
       anchors2.clear();
     };
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(import_jsx_runtime53.Fragment, { children: skins.map((skin) => (0, import_react_dom10.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(import_jsx_runtime52.Fragment, { children: skins.map((skin) => (0, import_react_dom9.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
     "div",
     {
       className: "lg-settings-select-slot",
@@ -43863,7 +43663,7 @@ function SettingsSelectSkins({ surface }) {
           control.setAttribute("aria-label", skin.label);
         }
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
         GlassSelect,
         {
           label: "",
@@ -43885,98 +43685,10 @@ function SettingsSelectSkins({ surface }) {
   ), skin.parent, skin.id)) });
 }
 
-// src/client/session-panel-glass-card.tsx
-var import_react39 = require("react");
-var import_react_dom11 = require("react-dom");
-var import_jsx_runtime54 = require("react/jsx-runtime");
-function SessionPanelGlassCard({ surface, tint, blur }) {
-  const [glass, setGlass] = (0, import_react39.useState)(null);
-  (0, import_react39.useEffect)(() => {
-    let raf = 0;
-    let resizeObserver;
-    const measure = () => {
-      raf = 0;
-      const panel = document.querySelector("[data-session-panel]");
-      if (panel === null) {
-        setGlass(null);
-        return;
-      }
-      const overlay = panel.parentElement;
-      if (overlay === null) {
-        setGlass(null);
-        return;
-      }
-      const moving2 = panel.dataset.sessionPanelMotion !== void 0;
-      if (moving2) panel.removeAttribute("data-lg-glass-backed");
-      else if (!panel.hasAttribute("data-lg-glass-backed")) panel.setAttribute("data-lg-glass-backed", "");
-      if (moving2) {
-        setGlass(null);
-        return;
-      }
-      const rect = panel.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) {
-        setGlass(null);
-        return;
-      }
-      const next2 = {
-        overlay,
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height)
-      };
-      setGlass((previous) => previous !== null && previous.overlay === next2.overlay && previous.left === next2.left && previous.top === next2.top && previous.width === next2.width && previous.height === next2.height ? previous : next2);
-      resizeObserver?.disconnect();
-      if (typeof ResizeObserver !== "undefined") {
-        resizeObserver = new ResizeObserver(schedule);
-        resizeObserver.observe(panel);
-      }
-    };
-    const schedule = () => {
-      if (raf === 0) raf = requestAnimationFrame(measure);
-    };
-    schedule();
-    window.addEventListener("resize", schedule);
-    const portals = new MutationObserver(schedule);
-    portals.observe(document.body, { childList: true });
-    const onClick = () => schedule();
-    document.addEventListener("click", onClick, true);
-    return () => {
-      if (raf !== 0) cancelAnimationFrame(raf);
-      resizeObserver?.disconnect();
-      document.removeEventListener("click", onClick, true);
-      portals.disconnect();
-      window.removeEventListener("resize", schedule);
-      document.querySelector("[data-session-panel]")?.removeAttribute("data-lg-glass-backed");
-    };
-  }, []);
-  if (glass === null) return null;
-  return (0, import_react_dom11.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
-    GlassCard,
-    {
-      "aria-hidden": "true",
-      className: "lg-session-panel-glass",
-      surface,
-      tintAmount: "default",
-      tint,
-      blur,
-      style: {
-        position: "fixed",
-        left: glass.left,
-        top: glass.top,
-        width: glass.width,
-        height: glass.height,
-        zIndex: 29,
-        pointerEvents: "none"
-      }
-    }
-  ), glass.overlay);
-}
-
 // src/client/account-menu-skins.tsx
-var import_react40 = require("react");
-var import_react_dom12 = require("react-dom");
-var import_jsx_runtime55 = require("react/jsx-runtime");
+var import_react38 = require("react");
+var import_react_dom10 = require("react-dom");
+var import_jsx_runtime53 = require("react/jsx-runtime");
 var ACCOUNT_TRIGGER = 'button[aria-haspopup="menu"][data-signed-out]';
 function readOwner(trigger) {
   const fiberKey = Object.getOwnPropertyNames(trigger).find((key) => key.startsWith("__reactFiber$"));
@@ -44005,29 +43717,29 @@ function readMenuItems(trigger) {
   }
   return void 0;
 }
-function text2(owner, key, fallback7) {
+function text2(owner, key, fallback6) {
   try {
     const value = owner.t?.(key);
-    return typeof value === "string" && value.length > 0 ? value : fallback7;
+    return typeof value === "string" && value.length > 0 ? value : fallback6;
   } catch {
-    return fallback7;
+    return fallback6;
   }
 }
 function LogoutGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("path", { d: "M5.5 1.5H3C2.17 1.5 1.5 2.17 1.5 3V13C1.5 13.83 2.17 14.5 3 14.5H5.5M5 8H14.5M10.5 4L14.5 8L10.5 12", stroke: "currentColor", strokeLinejoin: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("path", { d: "M5.5 1.5H3C2.17 1.5 1.5 2.17 1.5 3V13C1.5 13.83 2.17 14.5 3 14.5H5.5M5 8H14.5M10.5 4L14.5 8L10.5 12", stroke: "currentColor", strokeLinejoin: "round" }) });
 }
 function SignInGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("circle", { cx: "8", cy: "5.2", r: "2.6", stroke: "currentColor" }),
-    /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("path", { d: "M2.8 13.3c.5-2.4 2.5-3.8 5.2-3.8s4.7 1.4 5.2 3.8", stroke: "currentColor", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("circle", { cx: "8", cy: "5.2", r: "2.6", stroke: "currentColor" }),
+    /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("path", { d: "M2.8 13.3c.5-2.4 2.5-3.8 5.2-3.8s4.7 1.4 5.2 3.8", stroke: "currentColor", strokeLinecap: "round" })
   ] });
 }
 function AccountMenuSkins({ surface }) {
-  const [skin, setSkin] = (0, import_react40.useState)(null);
-  const [open, setOpen] = (0, import_react40.useState)(false);
-  const [signOutDialog, setSignOutDialog] = (0, import_react40.useState)(null);
-  const bypassRef = (0, import_react40.useRef)(false);
-  (0, import_react40.useEffect)(() => {
+  const [skin, setSkin] = (0, import_react38.useState)(null);
+  const [open, setOpen] = (0, import_react38.useState)(false);
+  const [signOutDialog, setSignOutDialog] = (0, import_react38.useState)(null);
+  const bypassRef = (0, import_react38.useRef)(false);
+  (0, import_react38.useEffect)(() => {
     let raf = 0;
     const measure = () => {
       raf = 0;
@@ -44180,14 +43892,14 @@ function AccountMenuSkins({ surface }) {
     signOutDialog.running === "unknown" ? "signOutUnknownDescription" : signOutDialog.running ? "signOutRunningDescription" : "signOutDescription",
     signOutDialog.running === "unknown" ? "\u6682\u65F6\u65E0\u6CD5\u786E\u8BA4\u4EFB\u52A1\u72B6\u6001\u3002\u9000\u51FA\u767B\u5F55\u53EF\u80FD\u4F1A\u4E2D\u65AD\u4F7F\u7528\u6B64\u8D26\u53F7\u7684\u4EFB\u52A1\uFF0C\u662F\u5426\u7EE7\u7EED\uFF1F" : signOutDialog.running ? "\u5F53\u524D\u6709\u8FDB\u7A0B\u6B63\u5728\u6267\u884C\u4E2D\uFF0C\u70B9\u51FB\u201C\u9000\u51FA\u767B\u5F55\u201D\uFF0C\u5C06\u4F1A\u6253\u65AD\u8FDB\u7A0B\uFF0C\u662F\u5426\u5373\u523B\u9000\u51FA\u767B\u5F55\uFF1F" : "\u9000\u51FA\u767B\u5F55\u4E0D\u4F1A\u4E22\u5931\u4EFB\u4F55\u6570\u636E\uFF0C\u4F60\u4ECD\u53EF\u4EE5\u767B\u5F55\u6B64\u8D26\u53F7\u3002"
   );
-  const menuIcon = (id, fallback7) => skin.menuItems?.find((item) => item.id === id)?.icon ?? fallback7;
-  return (0, import_react_dom12.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
+  const menuIcon = (id, fallback6) => skin.menuItems?.find((item) => item.id === id)?.icon ?? fallback6;
+  return (0, import_react_dom10.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(
     "div",
     {
       className: "lg-account-menu-anchor",
       style: { left: skin.left, top: skin.top, width: skin.width, height: skin.height },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(
           GlassMenu,
           {
             open,
@@ -44197,12 +43909,12 @@ function AccountMenuSkins({ surface }) {
             tempo: "quick",
             surface,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
                 GlassMenuTrigger,
                 {
                   className: `lg-account-menu-trigger${skin.width < 80 ? " lg-account-menu-trigger-compact" : ""}`,
                   "aria-label": skin.ariaLabel,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+                  children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
                     "span",
                     {
                       className: "lg-account-trigger-content",
@@ -44212,58 +43924,58 @@ function AccountMenuSkins({ surface }) {
                   )
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuContent, { className: "lg-account-menu", side: "top", align: "start", sideOffset: 8, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
+              /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassMenuContent, { className: "lg-account-menu", side: "top", align: "start", sideOffset: 8, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("settings");
                 }, children: [
-                  menuIcon("settings", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(SlidersIcon, { width: 16, height: 16 })),
-                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.settingsLabel })
+                  menuIcon("settings", /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(SlidersIcon, { width: 16, height: 16 })),
+                  /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { children: skin.settingsLabel })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
+                /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("contact");
                 }, children: [
-                  menuIcon("contact", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(InfoIcon, { width: 16, height: 16 })),
-                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.contactLabel })
+                  menuIcon("contact", /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(InfoIcon, { width: 16, height: 16 })),
+                  /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { children: skin.contactLabel })
                 ] }),
-                skin.signedIn ? /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
+                skin.signedIn ? /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("signout");
                 }, children: [
-                  menuIcon("signout", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(LogoutGlyph, {})),
-                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.signOutLabel })
-                ] }) : /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
+                  menuIcon("signout", /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(LogoutGlyph, {})),
+                  /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { children: skin.signOutLabel })
+                ] }) : /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("signin");
                 }, children: [
-                  menuIcon("signin", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(SignInGlyph, {})),
-                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.signInLabel })
+                  menuIcon("signin", /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(SignInGlyph, {})),
+                  /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { children: skin.signInLabel })
                 ] })
               ] })
             ]
           }
         ),
-        signOutDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+        signOutDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
           GlassDialog,
           {
             open: true,
             onOpenChange: (next2) => {
               if (!next2) dismissSignOut();
             },
-            children: /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassDialogContent, { className: "lg-signout-dialog", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: "lg-signout-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassDialogTitle, { children: skin.signOutLabel }),
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+            children: /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassDialogContent, { className: "lg-signout-dialog", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "lg-signout-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(GlassDialogTitle, { children: skin.signOutLabel }),
+                /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
                   GlassDialogClose,
                   {
                     "aria-label": text2(signOutDialog.owner, "close", "\u5173\u95ED"),
                     className: "lg-signout-close",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(CloseIcon, {})
+                    children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(CloseIcon, {})
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassDialogDescription, { children: signOutDescription }),
-              signOutDialog.failed && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("p", { className: "lg-signout-error", role: "alert", children: text2(signOutDialog.owner, "failed", "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") }),
-              /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassDialogFooter, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassDialogClose, { disabled: signOutDialog.busy, children: text2(signOutDialog.owner, "cancel", "\u53D6\u6D88") }),
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(GlassDialogDescription, { children: signOutDescription }),
+              signOutDialog.failed && /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("p", { className: "lg-signout-error", role: "alert", children: text2(signOutDialog.owner, "failed", "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") }),
+              /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(GlassDialogFooter, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(GlassDialogClose, { disabled: signOutDialog.busy, children: text2(signOutDialog.owner, "cancel", "\u53D6\u6D88") }),
+                /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
                   GlassDialogClose,
                   {
                     variant: "solid",
@@ -44282,9 +43994,9 @@ function AccountMenuSkins({ surface }) {
 }
 
 // src/client/agent-preset-menu-skins.tsx
-var import_react41 = require("react");
-var import_react_dom13 = require("react-dom");
-var import_jsx_runtime56 = require("react/jsx-runtime");
+var import_react39 = require("react");
+var import_react_dom11 = require("react-dom");
+var import_jsx_runtime54 = require("react/jsx-runtime");
 var TRIGGER = 'button[aria-haspopup="menu"]';
 var BUILTIN_COPY = {
   standard: { name: "presetStandardName", description: "presetStandardDescription" },
@@ -44307,12 +44019,12 @@ function readOwner2(trigger) {
   }
   return null;
 }
-function text3(owner, key, fallback7) {
+function text3(owner, key, fallback6) {
   try {
     const value = owner.t?.(key);
-    return typeof value === "string" && value.length > 0 ? value : fallback7;
+    return typeof value === "string" && value.length > 0 ? value : fallback6;
   } catch {
-    return fallback7;
+    return fallback6;
   }
 }
 function display(owner, option2) {
@@ -44322,13 +44034,13 @@ function display(owner, option2) {
   return { name, description };
 }
 function AgentPresetMenuSkins({ surface }) {
-  const [menus, setMenus] = (0, import_react41.useState)([]);
-  const [openId, setOpenId] = (0, import_react41.useState)(null);
-  const hiddenRef = (0, import_react41.useRef)(/* @__PURE__ */ new Map());
-  const idsRef = (0, import_react41.useRef)(/* @__PURE__ */ new WeakMap());
-  const idSeqRef = (0, import_react41.useRef)(0);
-  const sigRef = (0, import_react41.useRef)("");
-  (0, import_react41.useEffect)(() => {
+  const [menus, setMenus] = (0, import_react39.useState)([]);
+  const [openId, setOpenId] = (0, import_react39.useState)(null);
+  const hiddenRef = (0, import_react39.useRef)(/* @__PURE__ */ new Map());
+  const idsRef = (0, import_react39.useRef)(/* @__PURE__ */ new WeakMap());
+  const idSeqRef = (0, import_react39.useRef)(0);
+  const sigRef = (0, import_react39.useRef)("");
+  (0, import_react39.useEffect)(() => {
     let raf = 0;
     const measure = () => {
       raf = 0;
@@ -44424,12 +44136,12 @@ function AgentPresetMenuSkins({ surface }) {
     };
   }, []);
   if (menus.length === 0) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(import_jsx_runtime56.Fragment, { children: menus.map((menu2) => (0, import_react_dom13.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(import_jsx_runtime54.Fragment, { children: menus.map((menu2) => (0, import_react_dom11.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
     "div",
     {
       className: "lg-preset-menu-anchor",
       style: { left: menu2.left, top: menu2.top, width: menu2.width, height: menu2.height },
-      children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(
         GlassMenu,
         {
           open: openId === menu2.id,
@@ -44439,14 +44151,14 @@ function AgentPresetMenuSkins({ surface }) {
           tempo: "quick",
           surface,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuTrigger, { className: "lg-preset-menu-trigger", "aria-label": menu2.ariaLabel, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassMenuTrigger, { className: "lg-preset-menu-trigger", "aria-label": menu2.ariaLabel, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
               "span",
               {
                 className: "lg-preset-trigger-content",
                 dangerouslySetInnerHTML: { __html: menu2.html }
               }
             ) }),
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuContent, { className: "lg-preset-menu", side: "bottom", align: "start", sideOffset: 8, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassMenuContent, { className: "lg-preset-menu", side: "bottom", align: "start", sideOffset: 8, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassMenuGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
               GlassMenuRadioGroup,
               {
                 value: menu2.current,
@@ -44454,9 +44166,9 @@ function AgentPresetMenuSkins({ surface }) {
                   setOpenId(null);
                   menu2.select(value);
                 },
-                children: menu2.options.map((option2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuRadioItem, { value: option2.id, disabled: menu2.busy, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "lg-preset-item", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-preset-item-name", children: option2.name }),
-                  option2.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-preset-item-description", children: option2.description })
+                children: menu2.options.map((option2) => /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassMenuRadioItem, { value: option2.id, disabled: menu2.busy, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("span", { className: "lg-preset-item", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "lg-preset-item-name", children: option2.name }),
+                  option2.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "lg-preset-item-description", children: option2.description })
                 ] }) }, option2.id))
               }
             ) }) })
@@ -44469,9 +44181,9 @@ function AgentPresetMenuSkins({ surface }) {
 }
 
 // src/client/plugin-add-menu-glass.tsx
-var import_react42 = require("react");
-var import_react_dom14 = require("react-dom");
-var import_jsx_runtime57 = require("react/jsx-runtime");
+var import_react40 = require("react");
+var import_react_dom12 = require("react-dom");
+var import_jsx_runtime55 = require("react/jsx-runtime");
 function readAddPluginOwner(button2) {
   const fiberKey = Object.getOwnPropertyNames(button2).find((key) => key.startsWith("__reactFiber$"));
   if (fiberKey === void 0) return null;
@@ -44485,18 +44197,18 @@ function readAddPluginOwner(button2) {
   }
   return null;
 }
-function label(owner, key, fallback7) {
+function label(owner, key, fallback6) {
   try {
     const value = owner?.t?.(key);
-    return typeof value === "string" && value.length > 0 ? value : fallback7;
+    return typeof value === "string" && value.length > 0 ? value : fallback6;
   } catch {
-    return fallback7;
+    return fallback6;
   }
 }
 function PluginAddMenuGlass({ surface, tint }) {
-  const [scene, setScene] = (0, import_react42.useState)(null);
-  const [open, setOpen] = (0, import_react42.useState)(false);
-  (0, import_react42.useEffect)(() => {
+  const [scene, setScene] = (0, import_react40.useState)(null);
+  const [open, setOpen] = (0, import_react40.useState)(false);
+  (0, import_react40.useEffect)(() => {
     let raf = 0;
     const hidden3 = /* @__PURE__ */ new Map();
     const positioned = /* @__PURE__ */ new Map();
@@ -44577,10 +44289,10 @@ function PluginAddMenuGlass({ surface, tint }) {
       restore();
     };
   }, []);
-  (0, import_react42.useEffect)(() => {
+  (0, import_react40.useEffect)(() => {
     if (scene === null) setOpen(false);
   }, [scene]);
-  const close = (0, import_react42.useCallback)(() => {
+  const close = (0, import_react40.useCallback)(() => {
     setOpen(false);
   }, []);
   const owner = scene?.owner ?? null;
@@ -44588,13 +44300,13 @@ function PluginAddMenuGlass({ surface, tint }) {
   const installDescription = label(owner, "installExistingDescription", "\u652F\u6301 npm \u5305\u3001Git \u4ED3\u5E93\u548C\u672C\u5730\u76EE\u5F55");
   const slotActions = open && owner !== null && owner.renderSlot !== void 0 ? owner.renderSlot("plugins.add.actions", { onDismiss: close }) : null;
   if (scene === null) return null;
-  return (0, import_react_dom14.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
+  return (0, import_react_dom12.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
     "div",
     {
       className: "lg-add-plugin-skins",
       style: { position: "absolute", inset: 0, gap: scene.gap },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { className: "lg-add-plugin-primary", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("div", { className: "lg-add-plugin-primary", children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
           GlassButton,
           {
             size: "sm",
@@ -44615,7 +44327,7 @@ function PluginAddMenuGlass({ surface, tint }) {
             onClick: () => {
               scene.primary.click();
             },
-            children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+            children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
               "span",
               {
                 className: "lg-glass-skin-content",
@@ -44624,7 +44336,7 @@ function PluginAddMenuGlass({ surface, tint }) {
             )
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { className: "lg-add-plugin-more", style: { inlineSize: scene.moreWidth }, children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("div", { className: "lg-add-plugin-more", style: { inlineSize: scene.moreWidth }, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
           GlassPopover,
           {
             open,
@@ -44635,16 +44347,16 @@ function PluginAddMenuGlass({ surface, tint }) {
             surface,
             from: "bottom",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
                 GlassPopoverTrigger,
                 {
                   className: "lg-glass-skin-button lg-add-plugin-trigger",
                   "aria-label": scene.moreLabel === "" ? void 0 : scene.moreLabel,
                   disabled: scene.disabled,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(ChevronDownIcon, {})
+                  children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(ChevronDownIcon, {})
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
                 GlassPopoverContent,
                 {
                   className: "lg-add-plugin-popover",
@@ -44652,8 +44364,8 @@ function PluginAddMenuGlass({ surface, tint }) {
                   side: "bottom",
                   align: "end",
                   sideOffset: 8,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { role: "menu", className: "lg-add-plugin-menu", "aria-label": scene.moreLabel === "" ? void 0 : scene.moreLabel, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
+                  children: /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { role: "menu", className: "lg-add-plugin-menu", "aria-label": scene.moreLabel === "" ? void 0 : scene.moreLabel, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
                       "button",
                       {
                         type: "button",
@@ -44664,10 +44376,10 @@ function PluginAddMenuGlass({ surface, tint }) {
                           scene.primary.click();
                         },
                         children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "lg-add-plugin-item-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(DownloadIcon, {}) }),
-                          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { className: "lg-add-plugin-item-copy", children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: installLabel }),
-                            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "lg-add-plugin-item-description", children: installDescription })
+                          /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "lg-add-plugin-item-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(DownloadIcon, {}) }),
+                          /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("span", { className: "lg-add-plugin-item-copy", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: installLabel }),
+                            /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "lg-add-plugin-item-description", children: installDescription })
                           ] })
                         ]
                       }
@@ -44687,22 +44399,24 @@ function PluginAddMenuGlass({ surface, tint }) {
 // src/client/glass-refresh.ts
 function refreshGlassSurfaces() {
   if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
-  const root = document.documentElement;
-  root.style.setProperty("--dsh-lg-glass-refresh", String(Math.round(performance.now())));
-  root.style.removeProperty("--dsh-lg-glass-refresh");
-  for (const host2 of document.querySelectorAll("[data-glass-host]")) {
+  for (const host2 of document.querySelectorAll("[data-glass-host], [data-glass-anchor]")) {
     host2.dispatchEvent(new Event("glass-measure"));
   }
 }
 function installModalGlassRefresh() {
   let wasOpen = document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
   let raf = 0;
+  let refresh = 0;
   const check = () => {
     raf = 0;
     const isOpen = document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
-    if (wasOpen && !isOpen) {
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(refreshGlassSurfaces);
+    if (isOpen && refresh) {
+      window.cancelAnimationFrame(refresh);
+      refresh = 0;
+    } else if (wasOpen && !isOpen) {
+      refresh = window.requestAnimationFrame(() => {
+        refresh = 0;
+        refreshGlassSurfaces();
       });
     }
     wasOpen = isOpen;
@@ -44714,12 +44428,13 @@ function installModalGlassRefresh() {
   observer.observe(document.body, { childList: true });
   return () => {
     if (raf !== 0) window.cancelAnimationFrame(raf);
+    if (refresh) window.cancelAnimationFrame(refresh);
     observer.disconnect();
   };
 }
 
 // src/client/studio.tsx
-var import_jsx_runtime58 = require("react/jsx-runtime");
+var import_jsx_runtime56 = require("react/jsx-runtime");
 function StudioSettingsSection({ t, useTheme, setThemePreference }) {
   const settings2 = useGlassSettings();
   const colorScheme = useTheme((snapshot) => snapshot.active.colorScheme);
@@ -44732,19 +44447,19 @@ function StudioSettingsSection({ t, useTheme, setThemePreference }) {
     colorScheme,
     themePreference
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassSurfaceProvider, { surface: settings2.surface, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-settings-page lg-ui", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h2", { className: "lg-settings-page-title", children: t("trigger") }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-settings-group", "aria-label": t("group.appearance"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h3", { className: "lg-settings-group-title", children: t("group.appearance") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SurfacePanel, { ...panelProps }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassSurfaceProvider, { surface: settings2.surface, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-settings-page lg-ui", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("h2", { className: "lg-settings-page-title", children: t("trigger") }),
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("section", { className: "lg-settings-group", "aria-label": t("group.appearance"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("h3", { className: "lg-settings-group-title", children: t("group.appearance") }),
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SurfacePanel, { ...panelProps }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.theme"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.theme") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ThemePanel, { ...panelProps }) })
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.theme"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.theme") }),
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(ThemePanel, { ...panelProps }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.about"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.about") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SettingsAboutPanel, { t }) })
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.about"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.about") }),
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SettingsAboutPanel, { t }) })
     ] })
   ] }) });
 }
@@ -44754,15 +44469,15 @@ function SettingsAboutPanel({ t }) {
     resetGlassSettings();
     toaster.success(t("toast.reset"));
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-settings-credit", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-settings-credit-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(DropletIcon, {}) }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "lg-settings-credit-copy", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-settings-credit-name", children: t("about.credit") }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-settings-credit-meta", children: t("about.creditMeta") })
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-settings-credit", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-settings-credit-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(DropletIcon, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "lg-settings-credit-copy", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-settings-credit-name", children: t("about.credit") }),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-settings-credit-meta", children: t("about.creditMeta") })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-row lg-settings-reset-row", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassButton, { size: "sm", pull: false, onClick: () => {
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-studio-row lg-settings-reset-row", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassButton, { size: "sm", pull: false, onClick: () => {
       void handleReset();
     }, children: t("reset.action") }) })
   ] });
@@ -44800,11 +44515,11 @@ var isSurfaceKind = (value) => GLASS_SURFACES.includes(value);
 var isPresetId = (value) => GLASS_ACCENTS.includes(value);
 function SurfacePanel({ t, settings: settings2, colorScheme }) {
   const accent = getAccentHex(settings2);
-  const surfaceOptions = (0, import_react43.useMemo)(() => GLASS_SURFACES.map((value) => ({
+  const surfaceOptions = (0, import_react41.useMemo)(() => GLASS_SURFACES.map((value) => ({
     value,
     label: t(SURFACE_KEYS[value])
   })), [t]);
-  const accentOptions = (0, import_react43.useMemo)(() => [
+  const accentOptions = (0, import_react41.useMemo)(() => [
     ...GLASS_ACCENTS.map((value) => ({ value, label: t(ACCENT_KEYS[value]) })),
     { value: "custom", label: t("accent.custom") }
   ], [t]);
@@ -44846,20 +44561,20 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
       toaster.error(t("toast.pasteFailed"));
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-studio-block", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-block-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-label", children: t("surface.label") }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassPopover, { tempo: "quick", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverTrigger, { className: "lg-studio-help", "aria-label": t("surface.help"), children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(InfoIcon, {}) }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassPopoverContent, { align: "center", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverTitle, { children: t("surface.help.title") }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverDescription, { children: t("surface.help.body") }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverClose, { children: t("close") }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("section", { className: "lg-studio-block", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-block-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-studio-label", children: t("surface.label") }),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassPopover, { tempo: "quick", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassPopoverTrigger, { className: "lg-studio-help", "aria-label": t("surface.help"), children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(InfoIcon, {}) }),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassPopoverContent, { align: "center", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassPopoverTitle, { children: t("surface.help.title") }),
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassPopoverDescription, { children: t("surface.help.body") }),
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassPopoverClose, { children: t("close") }) })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
         GlassTabs,
         {
           "aria-label": t("surface.label"),
@@ -44873,8 +44588,8 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-range-grid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-range-grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
         RangeSlider,
         {
           label: t("tint"),
@@ -44891,7 +44606,7 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
           }
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
         RangeSlider,
         {
           label: t("blur"),
@@ -44909,8 +44624,8 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-select-grid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-select-grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
         GlassSelect,
         {
           label: t("accent.label"),
@@ -44926,26 +44641,26 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
           className: "lg-studio-select"
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassDropdownMenu, { tempo: "quick", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassDropdownMenuTrigger, { className: "lg-studio-presets-trigger", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassDropdownMenu, { tempo: "quick", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassDropdownMenuTrigger, { className: "lg-studio-presets-trigger", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(PaletteIcon, {}),
           t("presets"),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ChevronDownIcon, {})
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(ChevronDownIcon, {})
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassDropdownMenuContent, { align: "end", children: [
-          GLASS_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDropdownMenuItem, { onSelect: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassDropdownMenuContent, { align: "end", children: [
+          GLASS_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassDropdownMenuItem, { onSelect: () => {
             applyGlassPreset(preset.id);
             toaster.success(t("toast.preset", { name: t(PRESET_KEYS[preset.id]) }));
           }, children: t(PRESET_KEYS[preset.id]) }, preset.id)),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDropdownMenuSeparator, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDropdownMenuItem, { onSelect: handleRandomPreset, children: t("action.random") })
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassDropdownMenuSeparator, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassDropdownMenuItem, { onSelect: handleRandomPreset, children: t("action.random") })
         ] })
       ] })
     ] }),
-    settings2.accent === "custom" && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("form", { className: "lg-studio-custom-form", onSubmit: handleCustomAccent, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(Field, { name: "accent", className: "lg-studio-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(FieldLabel, { className: "lg-studio-field-label", children: t("accent.customLabel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    settings2.accent === "custom" && /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("form", { className: "lg-studio-custom-form", onSubmit: handleCustomAccent, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(Field, { name: "accent", className: "lg-studio-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(FieldLabel, { className: "lg-studio-field-label", children: t("accent.customLabel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
           GlassInput,
           {
             name: "accent",
@@ -44956,25 +44671,25 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
             required: true,
             clearable: false,
             size: "md",
-            start: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}),
+            start: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(PaletteIcon, {}),
             className: "lg-studio-input"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassInputError, { match: "patternMismatch", children: t("accent.invalid") })
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassInputError, { match: "patternMismatch", children: t("accent.invalid") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassButton, { type: "submit", size: "md", children: t("accent.apply") })
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassButton, { type: "submit", size: "md", children: t("accent.apply") })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-actions", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassButtonGroup, { "aria-label": t("action.group"), size: "md", tempo: "quick", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassButtonGroupItem, { onClick: () => {
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-studio-actions", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassButtonGroup, { "aria-label": t("action.group"), size: "md", tempo: "quick", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassButtonGroupItem, { onClick: () => {
         void handleCopySettings();
       }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(CopyIcon, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(CopyIcon, {}),
         t("action.copy")
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassButtonGroupItem, { onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassButtonGroupItem, { onClick: () => {
         void handlePasteSettings();
       }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ClipboardIcon, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(ClipboardIcon, {}),
         t("action.paste")
       ] })
     ] }) })
@@ -44984,60 +44699,75 @@ function ThemePanel({ t, settings: settings2, colorScheme, themePreference, setT
   const accent = getAccentHex(settings2);
   const nextTheme = colorScheme === "dark" ? "light" : "dark";
   const currentThemeKey = THEME_KEYS[colorScheme] ?? "theme.system";
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-row lg-studio-theme-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-label", children: t("theme.label") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenu, { tempo: "quick", surface: settings2.surface, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(
+  const requested = (0, import_react41.useRef)(null);
+  const panel = (0, import_react41.useRef)(null);
+  const switchTheme = (id, origin) => {
+    const box = (origin ?? panel.current?.querySelector(".lg-studio-theme-trigger"))?.getBoundingClientRect();
+    requested.current = id;
+    playLatestSweep({
+      at: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 },
+      from: "center",
+      under: null,
+      tune: { gather: 120, snap: 80 },
+      work: Promise.resolve(),
+      change: () => {
+        if (requested.current === id) requested.current = null;
+        (0, import_react_dom13.flushSync)(() => setThemePreference(id));
+      }
+    });
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { ref: panel, className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-row lg-studio-theme-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-studio-label", children: t("theme.label") }),
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassMenu, { tempo: "quick", surface: settings2.surface, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
           GlassMenuTrigger,
           {
             className: "lg-studio-theme-trigger",
             "aria-label": `${t("theme.label")}: ${t(currentThemeKey)}`,
             children: [
-              colorScheme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(MoonIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SunIcon, {}),
+              colorScheme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(MoonIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SunIcon, {}),
               t(currentThemeKey),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ChevronDownIcon, {})
+              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(ChevronDownIcon, {})
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassMenuContent, { align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenuRadioGroup, { value: colorScheme, onValueChange: setThemePreference, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenuRadioItem, { value: "light", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SunIcon, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuContent, { align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassMenuRadioGroup, { value: colorScheme, onValueChange: (id) => switchTheme(id), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassMenuRadioItem, { value: "light", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SunIcon, {}),
             t("theme.light")
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenuRadioItem, { value: "dark", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(MoonIcon, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassMenuRadioItem, { value: "dark", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(MoonIcon, {}),
             t("theme.dark")
           ] })
         ] }) })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-toggle-row", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-studio-toggle-row", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       Switch2,
       {
         label: t("theme.system"),
         labelSide: "left",
         checked: themePreference === "system",
         onChange: (followSystem) => {
-          setThemePreference(followSystem ? "system" : colorScheme);
+          switchTheme(followSystem ? "system" : colorScheme);
         },
         theme: colorScheme,
         color: accent,
         size: "md"
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-row", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
-      GlassActionButton,
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-studio-row", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+      GlassButton,
       {
         size: "md",
         tint: settings2.tint / 100,
-        pendingLabel: t("theme.switching"),
-        successLabel: t("theme.switched"),
-        resetAfter: 2200,
-        onAction: () => wait3(300),
-        sweep: { from: "center", tune: { gather: 700 }, change: () => {
-          setThemePreference(nextTheme);
-        } },
+        pull: false,
+        onClick: (event) => {
+          const from = requested.current ?? colorScheme;
+          switchTheme(from === "dark" ? "light" : "dark", event.currentTarget);
+        },
         className: "lg-studio-theme-action",
         children: t(nextTheme === "light" ? "theme.switch.light" : "theme.switch.dark")
       }
@@ -45050,25 +44780,25 @@ function AboutPanel({ t, settings: settings2 }) {
     resetGlassSettings();
     toaster.success(t("toast.reset"));
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordion, { tempo: "quick", className: "lg-studio-accordion", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionList, { "aria-label": t("tab.about"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionItem, { value: "shortcuts", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionTrigger, { children: t("about.shortcuts") }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionContent, { children: t("about.shortcuts.body") })
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassAccordion, { tempo: "quick", className: "lg-studio-accordion", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassAccordionList, { "aria-label": t("tab.about"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassAccordionItem, { value: "shortcuts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionTrigger, { children: t("about.shortcuts") }),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionContent, { children: t("about.shortcuts.body") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionItem, { value: "fallbacks", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionTrigger, { children: t("about.fallbacks") }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionContent, { children: t("about.fallbacks.body") })
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassAccordionItem, { value: "fallbacks", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionTrigger, { children: t("about.fallbacks") }),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionContent, { children: t("about.fallbacks.body") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionItem, { value: "storage", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionTrigger, { children: t("about.storage") }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionContent, { children: t("about.storage.body") })
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassAccordionItem, { value: "storage", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionTrigger, { children: t("about.storage") }),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionContent, { children: t("about.storage.body") })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionClose, { "aria-label": t("close"), className: "lg-studio-accordion-close" })
+      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassAccordionClose, { "aria-label": t("close"), className: "lg-studio-accordion-close" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
       GlassCard,
       {
         className: "lg-studio-credit",
@@ -45076,16 +44806,16 @@ function AboutPanel({ t, settings: settings2 }) {
         tint: settings2.tint / 100,
         blur: settings2.blur,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-credit-mark", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(DropletIcon, {}) }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "lg-studio-credit-text", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-credit-name", children: t("about.credit") }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-credit-meta", children: t("about.creditMeta") })
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-studio-credit-mark", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(DropletIcon, {}) }),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "lg-studio-credit-text", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-studio-credit-name", children: t("about.credit") }),
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-studio-credit-meta", children: t("about.creditMeta") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassBadge, { className: "lg-studio-credit-badge", children: t("badge") })
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassBadge, { className: "lg-studio-credit-badge", children: t("badge") })
         ]
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       GlassSlideToConfirm,
       {
         size: "sm",
@@ -45106,24 +44836,24 @@ function StudioHost({ t, useTheme, setThemePreference }) {
   const settings2 = useGlassSettings();
   const colorScheme = useTheme((snapshot) => snapshot.active.colorScheme);
   const themePreference = useTheme((snapshot) => snapshot.preference);
-  const [tab, setTab] = (0, import_react43.useState)("surface");
-  (0, import_react43.useEffect)(() => installModalGlassRefresh(), []);
-  const tabItems = (0, import_react43.useMemo)(() => [
-    { value: "surface", label: t("tab.surface"), icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}) },
-    { value: "theme", label: t("tab.theme"), icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SunIcon, {}) },
-    { value: "about", label: t("tab.about"), icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(InfoIcon, {}) }
+  const [tab, setTab] = (0, import_react41.useState)("surface");
+  (0, import_react41.useEffect)(() => installModalGlassRefresh(), []);
+  const tabItems = (0, import_react41.useMemo)(() => [
+    { value: "surface", label: t("tab.surface"), icon: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(PaletteIcon, {}) },
+    { value: "theme", label: t("tab.theme"), icon: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SunIcon, {}) },
+    { value: "about", label: t("tab.about"), icon: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(InfoIcon, {}) }
   ], [t]);
-  const searchLayers = (0, import_react43.useMemo)(() => [
+  const searchLayers = (0, import_react41.useMemo)(() => [
     {
       value: "surface",
       label: t("search.layer.surface"),
-      icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(LayersIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(LayersIcon, {}),
       items: GLASS_SURFACES.map((value) => ({ value, label: t(SURFACE_KEYS[value]) }))
     },
     {
       value: "accent",
       label: t("search.layer.accent"),
-      icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(PaletteIcon, {}),
       items: GLASS_ACCENTS.map((value) => ({ value, label: t(ACCENT_KEYS[value]) }))
     }
   ], [t]);
@@ -45147,8 +44877,8 @@ function StudioHost({ t, useTheme, setThemePreference }) {
     colorScheme,
     themePreference
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassSurfaceProvider, { surface: settings2.surface, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(GlassSurfaceProvider, { surface: settings2.surface, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       GlassDialog,
       {
         open,
@@ -45156,21 +44886,21 @@ function StudioHost({ t, useTheme, setThemePreference }) {
           if (next2) openGlassStudio();
           else closeGlassStudio();
         },
-        children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
           GlassDialogContent,
           {
             className: "lg-studio-dialog lg-ui",
             tint: settings2.tint / 100,
             blur: settings2.blur,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-heading", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDialogTitle, { className: "lg-studio-title", children: t("title") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDialogDescription, { className: "lg-studio-subtitle", children: t("subtitle") })
+              /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-heading", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassDialogTitle, { className: "lg-studio-title", children: t("title") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassDialogDescription, { className: "lg-studio-subtitle", children: t("subtitle") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDialogClose, { "aria-label": t("close"), className: "lg-studio-close", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(CloseIcon, {}) })
+                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassDialogClose, { "aria-label": t("close"), className: "lg-studio-close", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(CloseIcon, {}) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                 GlassSearch,
                 {
                   label: t("search.label"),
@@ -45184,7 +44914,7 @@ function StudioHost({ t, useTheme, setThemePreference }) {
                   className: "lg-studio-search"
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-body", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-studio-body", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                 GlassTabBar,
                 {
                   "aria-label": t("tabbar"),
@@ -45195,34 +44925,35 @@ function StudioHost({ t, useTheme, setThemePreference }) {
                   tint: settings2.tint / 100,
                   blur: settings2.blur,
                   className: "lg-studio-tabbar",
-                  children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-panels", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassTabBarPanel, { value: "surface", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SurfacePanel, { ...panelProps }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassTabBarPanel, { value: "theme", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ThemePanel, { ...panelProps }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassTabBarPanel, { value: "about", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(AboutPanel, { ...panelProps }) })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "lg-studio-panels", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassTabBarPanel, { value: "surface", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SurfacePanel, { ...panelProps }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassTabBarPanel, { value: "theme", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(ThemePanel, { ...panelProps }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassTabBarPanel, { value: "about", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(AboutPanel, { ...panelProps }) })
                   ] })
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-foot", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassButton, { size: "md", pull: false, onClick: closeGlassStudio, children: t("done") }) })
+              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-studio-foot", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassButton, { size: "md", pull: false, onClick: closeGlassStudio, children: t("done") }) })
             ]
           }
         )
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       ComposerButtonSkins,
       {
         surface: settings2.surface,
         tint: settings2.tint / 100
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       PluginAddMenuGlass,
       {
         surface: settings2.surface,
         tint: settings2.tint / 100
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(WorkspaceViewGlass, { settings: settings2 }),
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       ComposerGlassCard,
       {
         surface: settings2.surface,
@@ -45230,35 +44961,11 @@ function StudioHost({ t, useTheme, setThemePreference }) {
         blur: settings2.blur
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
-      DockGlassCards,
-      {
-        surface: settings2.surface,
-        tint: settings2.tint / 100,
-        blur: settings2.blur
-      }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
-      SettingsGlassCard,
-      {
-        surface: settings2.surface,
-        tint: settings2.tint / 100,
-        blur: settings2.blur
-      }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SettingsSwitchSkins, { theme: colorScheme, color: getAccentHex(settings2) }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SettingsSelectSkins, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
-      SessionPanelGlassCard,
-      {
-        surface: settings2.surface,
-        tint: settings2.tint / 100,
-        blur: settings2.blur
-      }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(AccountMenuSkins, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(AgentPresetMenuSkins, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SettingsSwitchSkins, { theme: colorScheme, color: getAccentHex(settings2) }),
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(SettingsSelectSkins, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(AccountMenuSkins, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(AgentPresetMenuSkins, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       GlassToaster,
       {
         toaster,
@@ -45272,14 +44979,14 @@ function StudioHost({ t, useTheme, setThemePreference }) {
 }
 function NewSessionButton({ t, wide, children, startSession }) {
   const settings2 = useGlassSettings();
-  if (wide !== true || startSession === void 0) return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(import_jsx_runtime58.Fragment, { children });
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-new-session-wide", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassSurfaceProvider, { surface: settings2.surface, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+  if (wide !== true || startSession === void 0) return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(import_jsx_runtime56.Fragment, { children });
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-new-session-wide", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassSurfaceProvider, { surface: settings2.surface, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
     GlassButton,
     {
       size: "md",
       surface: settings2.surface,
       tint: settings2.tint / 100,
-      icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PlusIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(PlusIcon, {}),
       iconPosition: "start",
       pull: false,
       "aria-label": t("newSession"),
@@ -45292,13 +44999,13 @@ function NewSessionButton({ t, wide, children, startSession }) {
 }
 
 // src/client/studio.css
-var studio_default = "/* DSH gives every surface a superellipse corner; Liquid Glass UI's pills and\n   circles are authored for ordinary round corners. Keep its geometry intact. */\n:is([data-glass-host], [data-glass-popup], .lg-ui),\n:is([data-glass-host], [data-glass-popup], .lg-ui) *,\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::before,\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::after {\n  corner-shape: round;\n}\n\n.lg-studio-trigger {\n  display: flex;\n  min-inline-size: 0;\n}\n\n.lg-studio-trigger-wide {\n  flex: 1 1 auto;\n  padding-inline: 0.375rem;\n  padding-block-end: 0.25rem;\n}\n\n.lg-studio-trigger-rail {\n  align-items: center;\n  justify-content: center;\n}\n\n.lg-studio-trigger-button-wide {\n  inline-size: 100%;\n  justify-content: flex-start;\n  padding-inline: 0.75rem;\n}\n\n.lg-studio-trigger-button-rail {\n  inline-size: 2rem;\n  block-size: 2rem;\n  padding-inline: 0;\n}\n\n.lg-new-session-wide {\n  display: flex;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-new-session-button {\n  inline-size: 100%;\n  justify-content: center;\n}\n\n.lg-studio-dialog {\n  inline-size: min(48rem, calc(100vw - 2rem));\n  width: min(48rem, calc(100vw - 2rem));\n  max-block-size: calc(100dvh - 2rem);\n  padding: 1.375rem 1.375rem 0.875rem;\n  gap: 0.75rem;\n  border-radius: 2.3rem;\n}\n\n/* Harness keeps its modal masks out of the Windows caption strip. The UI SDK\n   backdrop covers the whole viewport, so dimming the page left the caption\n   buttons at the top right undimmed in a different colour. */\n[data-glass-skip][role='presentation'] {\n  inset-block-start: var(--dsh-frame-chrome-top, 0px) !important;\n}\n\n.lg-studio-head {\n  display: flex;\n  flex: none;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 1rem;\n}\n\n.lg-studio-heading {\n  min-inline-size: 0;\n}\n\n/* Inline settings use the same page rhythm as Harness's own Settings sections:\n   page title, group heading, then a list of settings inside a card. */\n.lg-settings-page {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  min-width: 0;\n  padding: 8px 0;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n}\n\n.lg-settings-page-title {\n  margin: 0 0 -4px;\n  font-size: 18px;\n  line-height: 28px;\n  font-weight: 500;\n}\n\n.lg-settings-group {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.lg-settings-group-title {\n  margin: 0;\n  font-size: 13px;\n  line-height: 22px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.lg-settings-card {\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke);\n  border-radius: var(--dsw-radius-xl);\n  background: transparent;\n}\n\n.lg-settings-card .lg-studio-stack {\n  gap: 0;\n  padding-block: 0;\n}\n\n.lg-settings-card .lg-studio-stack > * {\n  padding-block: 14px;\n}\n\n.lg-settings-card .lg-studio-stack > * + * {\n  border-block-start: 0.5px solid var(--dsw-alias-border-l2);\n}\n\n.lg-settings-card .lg-studio-label {\n  font-size: 14px;\n  line-height: 22px;\n  font-weight: 500;\n  letter-spacing: 0;\n  opacity: 1;\n}\n\n.lg-settings-card .lg-studio-help {\n  inline-size: 1.75rem;\n  block-size: 1.75rem;\n  min-inline-size: 1.75rem;\n}\n\n.lg-settings-card .lg-studio-help > svg {\n  inline-size: 0.9375rem;\n  block-size: 0.9375rem;\n}\n\n.lg-settings-card .lg-studio-theme-trigger {\n  block-size: 2.25rem;\n  height: 2.25rem;\n  font-size: 0.875rem;\n  padding-inline: 0.75rem;\n}\n\n.lg-settings-credit {\n  display: flex;\n  align-items: center;\n  gap: 0.75rem;\n  min-inline-size: 0;\n}\n\n.lg-settings-credit-mark {\n  display: inline-flex;\n  flex: none;\n  inline-size: 2.25rem;\n  block-size: 2.25rem;\n  align-items: center;\n  justify-content: center;\n  border-radius: 999px;\n  color: var(--dsh-lg-accent, #6e9bff);\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\n}\n\n.lg-settings-credit-mark > svg {\n  inline-size: 1.125rem;\n  block-size: 1.125rem;\n}\n\n.lg-settings-credit-copy {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n}\n\n.lg-settings-credit-name {\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n\n.lg-settings-credit-meta {\n  font-size: 0.75rem;\n  line-height: 1.35;\n  opacity: 0.65;\n}\n\n.lg-settings-reset-row {\n  justify-content: flex-end;\n}\n\n.lg-studio-credit-badge {\n  position: absolute;\n  inset-block-start: -0.7rem;\n  inset-inline-end: 0.875rem;\n  z-index: 2;\n  background: var(--dsh-lg-accent, #0a84ff);\n  color: var(--dsh-lg-accent-ink, #000000);\n}\n\n.lg-studio-title {\n  margin: 0;\n  font-family: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;\n  font-size: 1.4rem;\n  line-height: 1.1;\n  font-weight: 650;\n  letter-spacing: -0.015em;\n}\n\n.lg-studio-subtitle {\n  margin-block-start: 0.35rem;\n  margin-block-end: 0;\n  font-size: 0.8125rem;\n  line-height: 1.4;\n  opacity: 0.68;\n}\n\n.lg-studio-close {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-studio-close > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-studio-search {\n  flex: none;\n  inline-size: 100%;\n  max-inline-size: 100%;\n}\n\n.lg-studio-body {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-block-size: 0;\n}\n\n.lg-studio-tabbar {\n  order: 1;\n  align-self: center;\n  flex: none;\n  margin-block-start: 0.75rem;\n}\n\n.lg-studio-panels {\n  flex: 1 1 auto;\n  min-block-size: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding-block: 2px 0.5rem;\n  padding-inline: 0.375rem;\n  margin-inline: -0.375rem;\n}\n\n.lg-studio-panels > * {\n  outline: none;\n}\n\n.lg-studio-foot {\n  display: flex;\n  flex: none;\n  align-items: center;\n  justify-content: flex-end;\n}\n\n.lg-studio-foot > button {\n  min-inline-size: 5rem;\n}\n\n.lg-studio-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 1rem;\n  padding-block: 2px 0.375rem;\n}\n\n.lg-studio-block {\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n\n.lg-studio-block-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n  padding-inline: 0.125rem;\n}\n\n.lg-studio-label {\n  font-size: 0.8125rem;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n  opacity: 0.82;\n}\n\n.lg-studio-help {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-studio-help > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-studio-surface-tabs {\n  align-self: flex-start;\n}\n\n.lg-studio-range-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0.875rem 1.25rem;\n}\n\n.lg-studio-select-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: end;\n  gap: 0.75rem;\n}\n\n.lg-studio-select {\n  inline-size: 100%;\n  width: 100%;\n}\n\n.lg-studio-presets-trigger {\n  block-size: 3rem;\n  height: 3rem;\n  padding-inline: 1.25rem;\n  font-size: 0.9375rem;\n}\n\n.lg-studio-custom-form {\n  display: flex;\n  align-items: flex-end;\n  gap: 0.625rem;\n}\n\n.lg-studio-field {\n  position: relative;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-studio-field-label {\n  display: block;\n  margin-block-end: 0.375rem;\n  padding-inline: 0.125rem;\n  font-size: 0.8125rem;\n  font-weight: 600;\n  opacity: 0.82;\n}\n\n.lg-studio-input {\n  inline-size: 100%;\n  width: 100%;\n}\n\n.lg-studio-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.75rem;\n}\n\n.lg-studio-toggles {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n}\n\n.lg-studio-toggle-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  inline-size: 100%;\n  gap: 0.75rem;\n}\n\n.lg-studio-toggle-row > * {\n  inline-size: 100%;\n  justify-content: space-between;\n}\n\n.lg-studio-toggle-row label {\n  text-align: start;\n}\n\n.lg-studio-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.75rem;\n}\n\n.lg-studio-theme-row {\n  justify-content: space-between;\n}\n\n.lg-studio-theme-trigger {\n  block-size: 3rem;\n  height: 3rem;\n  font-size: 0.9375rem;\n}\n\n.lg-studio-accordion {\n  inline-size: 100%;\n}\n\n.lg-studio-accordion-close {\n  position: absolute;\n  inset-block-start: 0;\n  inset-inline-end: 0;\n  z-index: 10;\n}\n\n.lg-studio-credit {\n  display: flex;\n  position: relative;\n  align-items: center;\n  gap: 0.75rem;\n  inline-size: 100%;\n  padding: 0.875rem 1rem;\n  border-radius: 1.375rem;\n  overflow: visible;\n}\n\n.lg-studio-credit-mark {\n  display: inline-flex;\n  flex: none;\n  inline-size: 2.5rem;\n  block-size: 2.5rem;\n  align-items: center;\n  justify-content: center;\n  border-radius: 999px;\n  color: var(--dsh-lg-accent, #6e9bff);\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\n}\n\n.lg-studio-credit-mark > svg {\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n}\n\n.lg-studio-credit-text {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n}\n\n.lg-studio-credit-name {\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n\n.lg-studio-credit-meta {\n  font-size: 0.75rem;\n  line-height: 1.35;\n  opacity: 0.65;\n}\n\n.lg-studio-reset-track {\n  inline-size: 100%;\n}\n\n.lg-studio-reset-fill {\n  background: var(--dsh-lg-accent, #0a84ff);\n  color: var(--dsh-lg-accent-ink, #000000);\n}\n\n@media (max-width: 760px) {\n  .lg-studio-dialog {\n    inline-size: calc(100vw - 1.25rem);\n    width: calc(100vw - 1.25rem);\n    max-block-size: calc(100dvh - 1.25rem);\n    max-height: calc(100dvh - 1.25rem);\n    padding: 1.125rem 1rem 0.875rem;\n    border-radius: 2rem;\n  }\n\n  .lg-studio-range-grid,\n  .lg-studio-select-grid {\n    grid-template-columns: 1fr;\n  }\n\n  .lg-studio-custom-form {\n    flex-wrap: wrap;\n  }\n}\n\n/* Official GlassButton skins layered over Harness' own composer triggers. */\n.lg-glass-skin-slot {\n  z-index: 100;\n  pointer-events: auto;\n}\n\n.lg-glass-skin-button {\n  inline-size: 100%;\n  block-size: 100%;\n  padding: 0 !important;\n  gap: 0 !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n  border-radius: 999px !important;\n}\n\n.lg-glass-skin-primary {\n  background-color: var(--dsw-alias-button-info-fill, #2563eb) !important;\n  color: var(--dsw-alias-label-on-color, #ffffff) !important;\n}\n\n.lg-glass-skin-content {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.25rem;\n  min-inline-size: 0;\n  max-inline-size: 100%;\n  overflow: hidden;\n  white-space: nowrap;\n}\n\n.lg-glass-skin-content svg {\n  flex: none;\n}\n\n/* The plugin page's Add control: two separate glass pills and the official\n   GlassPopover for its secondary choices (the slot's create-plugin row). */\n.lg-add-plugin-skins {\n  z-index: 100;\n  display: flex;\n  align-items: center;\n  pointer-events: none;\n}\n\n.lg-add-plugin-primary {\n  position: relative;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n  block-size: 100%;\n  pointer-events: auto;\n}\n\n.lg-add-plugin-more {\n  position: relative;\n  flex: none;\n  block-size: 100%;\n  pointer-events: auto;\n}\n\n.lg-add-plugin-trigger svg {\n  inline-size: 12px;\n  block-size: 12px;\n}\n\n.lg-add-plugin-popover {\n  inline-size: min(20rem, calc(100vw - 1rem));\n  padding: 0.375rem !important;\n  border-radius: 1.5rem !important;\n}\n\n.lg-add-plugin-menu {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-inline-size: 0;\n}\n\n.lg-add-plugin-menu [role='menuitem'] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  inline-size: 100%;\n  block-size: auto;\n  min-block-size: 72px;\n  box-sizing: border-box;\n  padding: 6px 12px;\n  border: 0;\n  border-radius: 14px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  text-align: start;\n  cursor: pointer;\n}\n\n.lg-add-plugin-menu [role='menuitem']:hover:not(:disabled),\n.lg-add-plugin-menu [role='menuitem']:focus-visible:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n  outline: none;\n}\n\n.lg-add-plugin-menu [role='menuitem']:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n.lg-add-plugin-item-icon {\n  display: inline-flex;\n  flex: none;\n  inline-size: 14px;\n  block-size: 14px;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-menu-icon, var(--dsw-alias-label-tertiary, #777777));\n}\n\n.lg-add-plugin-item-icon svg {\n  inline-size: 14px;\n  block-size: 14px;\n}\n\n.lg-add-plugin-item-copy {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-inline-size: 0;\n  white-space: normal;\n}\n\n.lg-add-plugin-item-description {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.lg-switch-skin-slot {\n  position: absolute;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  pointer-events: auto;\n}\n\n.lg-switch-skin-slot > div {\n  gap: 0 !important;\n}\n\n.lg-switch-skin-slot [data-slot='switch'] {\n  appearance: none;\n  margin: 0;\n  padding: 0;\n  border: 0 !important;\n  background: transparent !important;\n  box-shadow: none !important;\n  color: inherit;\n  font: inherit;\n  corner-shape: round;\n}\n\n.lg-switch-skin-slot [data-slot='switch'] * {\n  corner-shape: round;\n}\n\n.lg-switch-skin-slot label {\n  display: none !important;\n}\n\n.lg-settings-select-slot {\n  position: absolute;\n  z-index: 1;\n  pointer-events: auto;\n}\n\n.lg-settings-select {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  gap: 0 !important;\n}\n\n.lg-settings-select > div:first-child {\n  display: none !important;\n}\n\n.lg-settings-select > button {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  padding-inline: 0.625rem !important;\n  gap: 0.375rem !important;\n  border-radius: 999px !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-settings-select-content {\n  min-inline-size: min(11.5rem, calc(100vw - 1.5rem));\n}\n\n.lg-account-menu-anchor {\n  position: fixed;\n  z-index: 1005;\n  pointer-events: auto;\n}\n\n.lg-account-menu-trigger {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  min-inline-size: 0 !important;\n  justify-content: flex-start !important;\n  gap: 0 !important;\n  padding: 0 0.75rem !important;\n  font-size: 0.875rem !important;\n  font-weight: 400 !important;\n  text-align: start;\n}\n\n.lg-account-trigger-content {\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n  inline-size: 100%;\n  min-inline-size: 0;\n}\n\n.lg-account-menu-trigger-compact {\n  justify-content: center !important;\n  padding: 0 !important;\n}\n\n.lg-account-menu {\n  min-inline-size: 190px;\n}\n\n.lg-preset-menu-anchor {\n  position: fixed;\n  z-index: 1005;\n}\n\n.lg-preset-menu-trigger {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  min-inline-size: 0 !important;\n  justify-content: flex-start !important;\n  gap: 0 !important;\n  padding: 0 0.625rem !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-preset-trigger-content {\n  display: flex;\n  align-items: center;\n  gap: 0.375rem;\n  min-inline-size: 0;\n  inline-size: 100%;\n}\n\n.lg-preset-menu {\n  inline-size: min(22rem, calc(100vw - 1.5rem));\n  max-block-size: min(32rem, 65dvh);\n  overflow-y: auto;\n  padding: 4px;\n}\n\n.lg-preset-menu [role='menuitemradio'] {\n  block-size: auto !important;\n  min-block-size: 2.5rem;\n  align-items: flex-start !important;\n  padding-block: 0.5rem !important;\n  white-space: normal !important;\n}\n\n.lg-preset-item {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n  padding-block: 0.25rem;\n}\n\n.lg-preset-item-name {\n  font-size: 0.875rem;\n  font-weight: 500;\n}\n\n.lg-preset-item-description {\n  font-size: 0.75rem;\n  line-height: 1.45;\n  opacity: 0.68;\n  white-space: normal;\n}\n\n/* Settings group cards share the official GlassCard fitted behind the dialog. */\n[data-shortcut-modal='settings'][data-lg-glass-backed] [class*='_card'] {\n  background: transparent !important;\n}\n\n.lg-model-seat {\n  display: inline-flex;\n  align-items: center;\n  min-inline-size: 0;\n}\n\n.lg-permission-seat {\n  display: inline-flex;\n  align-items: center;\n  min-inline-size: 0;\n}\n\n.lg-model-trigger,\n.lg-permission-trigger {\n  block-size: 2rem !important;\n  padding-inline: 0.625rem !important;\n  gap: 0.375rem !important;\n  border-radius: 999px !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-model-trigger-label {\n  max-inline-size: 12rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-permission-trigger-label {\n  max-inline-size: 8rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-permission-menu {\n  inline-size: min(18rem, calc(100vw - 1.5rem));\n  max-block-size: min(28rem, 60dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-permission-menu [role='menuitemradio'] {\n  block-size: auto;\n  min-block-size: 2.5rem;\n  padding-block: 0.45rem;\n  white-space: normal;\n}\n\n.lg-permission-option {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n  white-space: normal;\n}\n\n.lg-permission-option-description {\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  font-weight: 400;\n  line-height: 1.1rem;\n  white-space: normal;\n}\n\n.lg-permission-dialog {\n  inline-size: min(30rem, calc(100vw - 2rem));\n}\n\n.lg-signout-dialog {\n  inline-size: min(30rem, calc(100vw - 2rem));\n}\n\n.lg-signout-head {\n  display: flex;\n  flex: none;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 1rem;\n}\n\n.lg-signout-close {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-signout-close > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-signout-error {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary, #b42318);\n  font-size: 0.8125rem;\n  line-height: 1.25rem;\n}\n\n.lg-model-trigger-effort {\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n}\n\n.lg-model-menu {\n  inline-size: min(17rem, calc(100vw - 1.5rem));\n  max-block-size: min(28rem, 60dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-model-submenu {\n  inline-size: min(16rem, calc(100vw - 1.5rem));\n  max-block-size: min(22rem, 55dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-model-menu [data-glass-item],\n.lg-model-submenu [data-glass-item],\n.lg-permission-menu [data-glass-item] {\n  block-size: 2.125rem;\n  padding-inline: 0.625rem;\n  gap: 0.375rem;\n  border-radius: 0.875rem;\n  font-size: 0.8125rem;\n}\n\n.lg-model-menu [data-glass-item] svg,\n.lg-model-submenu [data-glass-item] svg,\n.lg-permission-menu [data-glass-item] svg {\n  inline-size: 0.75rem;\n  block-size: 0.75rem;\n}\n\n.lg-model-sub-value {\n  margin-inline-start: auto;\n  max-inline-size: 9rem;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  font-weight: 400;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-model-sub-value + svg {\n  margin-inline-start: 0.25rem !important;\n}\n\n.lg-model-error {\n  color: var(--dsw-alias-state-error-primary, #b42318) !important;\n  padding: 0.5rem 0.875rem;\n  font-size: 0.75rem;\n  line-height: 1.1rem;\n  white-space: normal;\n}\n\n.lg-model-empty {\n  padding: 0.625rem 0.875rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.8125rem;\n}\n\n.lg-model-pane-title {\n  padding: 0.5rem 0.875rem 0.25rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.6875rem;\n  font-weight: 500;\n  line-height: 1rem;\n}\n\n.lg-model-team-pane {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n\n.lg-model-team-help {\n  margin: 0;\n  padding: 0.15rem 0.875rem 0.6rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  line-height: 1.15rem;\n  white-space: normal;\n}\n\n/* Compact command menu: same DSH candidate model, rendered as a GlassCard. */\n.lg-command-menu-shell {\n  position: absolute;\n  bottom: calc(100% + 8px);\n  left: 0;\n  z-index: 100;\n  inline-size: 100%;\n  max-block-size: min(400px, 55dvh);\n  display: flex;\n  transform-origin: bottom left;\n  animation: lg-command-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@keyframes lg-command-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .lg-command-menu-shell {\n    animation: none;\n  }\n}\n\n.lg-command-menu {\n  display: flex;\n  flex-direction: column;\n  inline-size: 100%;\n  min-block-size: 0;\n  max-block-size: min(400px, 55dvh);\n  overflow: hidden;\n  padding: 0.375rem;\n  border-radius: 1.5rem !important;\n  box-sizing: border-box;\n  font-size: 0.8125rem;\n}\n\n.lg-command-menu > [data-glass-list] {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-block-size: 0;\n}\n\n.lg-command-anchor {\n  position: absolute;\n  top: 0;\n  left: 0;\n  inline-size: 36px;\n  block-size: 36px;\n  min-inline-size: 0;\n  padding: 0 !important;\n  border: 0 !important;\n  border-radius: 999px !important;\n  pointer-events: none;\n}\n\n/* Session/workspace context menus use the official GlassMenu instead of the\n   popup rendered by Harness's own context-menu plugin. */\nhtml[data-lg-context-menu] [data-menu-material] {\n  visibility: hidden !important;\n  pointer-events: none !important;\n}\n\n.lg-context-anchor {\n  position: fixed;\n  z-index: 1700;\n  inline-size: 0;\n  block-size: 0;\n}\n\n/* The hidden GlassMenu trigger is only the origin of the glass motion; its\n   circular glass body must not stay behind on the page after the menu opens. */\n.lg-context-anchor .lg-command-anchor {\n  opacity: 0;\n}\n\n.lg-context-menu,\n.lg-context-submenu {\n  min-inline-size: 13.5rem;\n  max-inline-size: 20rem;\n  padding: 4px !important;\n}\n\n.lg-context-menu [role='menuitem'],\n.lg-context-submenu [role='menuitem'] {\n  block-size: auto !important;\n  min-block-size: 0 !important;\n  padding: 6px 8px !important;\n  font-size: 13px !important;\n  line-height: 20px !important;\n  gap: 6px !important;\n  border-radius: 10px !important;\n}\n\n.lg-context-item-content {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-inline-size: 0;\n}\n\n.lg-context-icon {\n  display: inline-flex;\n  flex: none;\n  inline-size: 16px;\n  block-size: 16px;\n  align-items: center;\n  justify-content: center;\n}\n\n.lg-context-icon svg {\n  inline-size: 16px;\n  block-size: 16px;\n}\n\n.lg-context-icon img {\n  display: block;\n  inline-size: 14px;\n  block-size: 14px;\n  border-radius: 3px;\n  object-fit: contain;\n}\n\n.lg-context-item-danger {\n  color: var(--dsw-alias-error-fill, #d33c36) !important;\n}\n\n.lg-dock-glass > span[aria-hidden='true'] {\n  box-shadow: none !important;\n}\n\n.lg-command-viewport {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-block-size: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 0.125rem;\n}\n\n.lg-command-group-title,\n.lg-command-section-title {\n  padding: 0.5rem 0.625rem 0.25rem;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.6875rem;\n  font-weight: 500;\n  line-height: 1rem;\n}\n\n.lg-command-item {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n  inline-size: 100%;\n  min-block-size: 2.5rem;\n  padding: 0.5rem 0.625rem;\n  border: 0;\n  border-radius: 0.875rem;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, #202020);\n  font: inherit;\n  font-size: 0.8125rem;\n  line-height: 1.25rem;\n  text-align: left;\n  cursor: pointer;\n}\n\n.lg-command-item[data-active] {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n}\n\n.lg-command-item[aria-selected='true'] {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n}\n\n.lg-command-item-icon {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  inline-size: 1.125rem;\n  block-size: 1.125rem;\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\n}\n\n.lg-command-item-icon svg {\n  inline-size: 0.875rem;\n  block-size: 0.875rem;\n}\n\n.lg-command-item-name {\n  flex: none;\n  max-inline-size: 48%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-item-alias {\n  flex: none;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.75rem;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-item-description {\n  flex: 1;\n  min-inline-size: 0;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.75rem;\n  text-align: right;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-drill {\n  display: inline-grid;\n  flex: none;\n  place-items: center;\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n  margin-inline-start: auto;\n  border-radius: 999px;\n  color: var(--dsw-alias-label-tertiary, #858585);\n}\n\n.lg-command-item[aria-selected='true'] .lg-command-drill {\n  color: var(--dsw-alias-label-primary, #202020);\n}\n\n.lg-command-crumbs {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.125rem;\n  padding: 0.125rem 0.25rem 0.375rem;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));\n  margin-bottom: 0.125rem;\n}\n\n.lg-command-crumb {\n  padding: 0.125rem 0.3125rem;\n  border: 0;\n  border-radius: 0.5rem;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\n  font: inherit;\n  font-size: 0.75rem;\n  cursor: pointer;\n}\n\n.lg-command-crumb:disabled {\n  color: var(--dsw-alias-label-primary, #202020);\n  cursor: default;\n}\n\n.lg-command-crumb-separator {\n  display: inline-flex;\n  align-items: center;\n  color: var(--dsw-alias-label-tertiary, #858585);\n}\n\n.lg-command-crumb-separator svg,\n.lg-command-drill svg {\n  inline-size: 0.8125rem;\n  block-size: 0.8125rem;\n}\n\n.lg-command-skeleton {\n  display: flex;\n  align-items: center;\n  block-size: 2.375rem;\n  padding: 0.5rem 0.625rem;\n  box-sizing: border-box;\n}\n\n.lg-command-skeleton span {\n  block-size: 1.125rem;\n  border-radius: 0.375rem;\n  background: var(--dsw-alias-bg-skeleton, rgba(127, 127, 127, 0.16));\n  opacity: 0.7;\n}\n";
+var studio_default = "/* DSH gives every surface a superellipse corner; Liquid Glass UI's pills and\n   circles are authored for ordinary round corners. Keep its geometry intact. */\n:is([data-glass-host], [data-glass-popup], .lg-ui),\n:is([data-glass-host], [data-glass-popup], .lg-ui) *,\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::before,\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::after {\n  corner-shape: round;\n}\n\n.lg-studio-trigger {\n  display: flex;\n  min-inline-size: 0;\n}\n\n.lg-studio-trigger-wide {\n  flex: 1 1 auto;\n  padding-inline: 0.375rem;\n  padding-block-end: 0.25rem;\n}\n\n.lg-studio-trigger-rail {\n  align-items: center;\n  justify-content: center;\n}\n\n.lg-studio-trigger-button-wide {\n  inline-size: 100%;\n  justify-content: flex-start;\n  padding-inline: 0.75rem;\n}\n\n.lg-studio-trigger-button-rail {\n  inline-size: 2rem;\n  block-size: 2rem;\n  padding-inline: 0;\n}\n\n.lg-new-session-wide {\n  display: flex;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-new-session-button {\n  inline-size: 100%;\n  justify-content: center;\n}\n\n.lg-studio-dialog {\n  inline-size: min(48rem, calc(100vw - 2rem));\n  width: min(48rem, calc(100vw - 2rem));\n  max-block-size: calc(100dvh - 2rem);\n  padding: 1.375rem 1.375rem 0.875rem;\n  gap: 0.75rem;\n  border-radius: 2.3rem;\n}\n\n/* Harness keeps its modal masks out of the Windows caption strip. The UI SDK\n   backdrop covers the whole viewport, so dimming the page left the caption\n   buttons at the top right undimmed in a different colour. */\n[data-glass-skip][role='presentation'] {\n  inset-block-start: var(--dsh-frame-chrome-top, 0px) !important;\n}\n\n.lg-studio-head {\n  display: flex;\n  flex: none;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 1rem;\n}\n\n.lg-studio-heading {\n  min-inline-size: 0;\n}\n\n/* Inline settings use the same page rhythm as Harness's own Settings sections:\n   page title, group heading, then a list of settings inside a card. */\n.lg-settings-page {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  min-width: 0;\n  padding: 8px 0;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n}\n\n.lg-settings-page-title {\n  margin: 0 0 -4px;\n  font-size: 18px;\n  line-height: 28px;\n  font-weight: 500;\n}\n\n.lg-settings-group {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.lg-settings-group-title {\n  margin: 0;\n  font-size: 13px;\n  line-height: 22px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.lg-settings-card {\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke);\n  border-radius: var(--dsw-radius-xl);\n  background: transparent;\n}\n\n.lg-settings-card .lg-studio-stack {\n  gap: 0;\n  padding-block: 0;\n}\n\n.lg-settings-card .lg-studio-stack > * {\n  padding-block: 14px;\n}\n\n.lg-settings-card .lg-studio-stack > * + * {\n  border-block-start: 0.5px solid var(--dsw-alias-border-l2);\n}\n\n.lg-settings-card .lg-studio-label {\n  font-size: 14px;\n  line-height: 22px;\n  font-weight: 500;\n  letter-spacing: 0;\n  opacity: 1;\n}\n\n.lg-settings-card .lg-studio-help {\n  inline-size: 1.75rem;\n  block-size: 1.75rem;\n  min-inline-size: 1.75rem;\n}\n\n.lg-settings-card .lg-studio-help > svg {\n  inline-size: 0.9375rem;\n  block-size: 0.9375rem;\n}\n\n.lg-settings-card .lg-studio-theme-trigger {\n  block-size: 2.25rem;\n  height: 2.25rem;\n  font-size: 0.875rem;\n  padding-inline: 0.75rem;\n}\n\n.lg-settings-credit {\n  display: flex;\n  align-items: center;\n  gap: 0.75rem;\n  min-inline-size: 0;\n}\n\n.lg-settings-credit-mark {\n  display: inline-flex;\n  flex: none;\n  inline-size: 2.25rem;\n  block-size: 2.25rem;\n  align-items: center;\n  justify-content: center;\n  border-radius: 999px;\n  color: var(--dsh-lg-accent, #6e9bff);\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\n}\n\n.lg-settings-credit-mark > svg {\n  inline-size: 1.125rem;\n  block-size: 1.125rem;\n}\n\n.lg-settings-credit-copy {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n}\n\n.lg-settings-credit-name {\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n\n.lg-settings-credit-meta {\n  font-size: 0.75rem;\n  line-height: 1.35;\n  opacity: 0.65;\n}\n\n.lg-settings-reset-row {\n  justify-content: flex-end;\n}\n\n.lg-studio-credit-badge {\n  position: absolute;\n  inset-block-start: -0.7rem;\n  inset-inline-end: 0.875rem;\n  z-index: 2;\n  background: var(--dsh-lg-accent, #0a84ff);\n  color: var(--dsh-lg-accent-ink, #000000);\n}\n\n.lg-studio-title {\n  margin: 0;\n  font-family: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;\n  font-size: 1.4rem;\n  line-height: 1.1;\n  font-weight: 650;\n  letter-spacing: -0.015em;\n}\n\n.lg-studio-subtitle {\n  margin-block-start: 0.35rem;\n  margin-block-end: 0;\n  font-size: 0.8125rem;\n  line-height: 1.4;\n  opacity: 0.68;\n}\n\n.lg-studio-close {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-studio-close > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-studio-search {\n  flex: none;\n  inline-size: 100%;\n  max-inline-size: 100%;\n}\n\n.lg-studio-body {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-block-size: 0;\n}\n\n.lg-studio-tabbar {\n  order: 1;\n  align-self: center;\n  flex: none;\n  margin-block-start: 0.75rem;\n}\n\n.lg-studio-panels {\n  flex: 1 1 auto;\n  min-block-size: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding-block: 2px 0.5rem;\n  padding-inline: 0.375rem;\n  margin-inline: -0.375rem;\n}\n\n.lg-studio-panels > * {\n  outline: none;\n}\n\n.lg-studio-foot {\n  display: flex;\n  flex: none;\n  align-items: center;\n  justify-content: flex-end;\n}\n\n.lg-studio-foot > button {\n  min-inline-size: 5rem;\n}\n\n.lg-studio-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 1rem;\n  padding-block: 2px 0.375rem;\n}\n\n.lg-studio-block {\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n\n.lg-studio-block-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n  padding-inline: 0.125rem;\n}\n\n.lg-studio-label {\n  font-size: 0.8125rem;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n  opacity: 0.82;\n}\n\n.lg-studio-help {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-studio-help > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-studio-surface-tabs {\n  align-self: flex-start;\n}\n\n.lg-studio-range-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0.875rem 1.25rem;\n}\n\n.lg-studio-select-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: end;\n  gap: 0.75rem;\n}\n\n.lg-studio-select {\n  inline-size: 100%;\n  width: 100%;\n}\n\n.lg-studio-presets-trigger {\n  block-size: 3rem;\n  height: 3rem;\n  padding-inline: 1.25rem;\n  font-size: 0.9375rem;\n}\n\n.lg-studio-custom-form {\n  display: flex;\n  align-items: flex-end;\n  gap: 0.625rem;\n}\n\n.lg-studio-field {\n  position: relative;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-studio-field-label {\n  display: block;\n  margin-block-end: 0.375rem;\n  padding-inline: 0.125rem;\n  font-size: 0.8125rem;\n  font-weight: 600;\n  opacity: 0.82;\n}\n\n.lg-studio-input {\n  inline-size: 100%;\n  width: 100%;\n}\n\n.lg-studio-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.75rem;\n}\n\n.lg-studio-toggles {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n}\n\n.lg-studio-toggle-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  inline-size: 100%;\n  gap: 0.75rem;\n}\n\n.lg-studio-toggle-row > * {\n  inline-size: 100%;\n  justify-content: space-between;\n}\n\n.lg-studio-toggle-row label {\n  text-align: start;\n}\n\n.lg-studio-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.75rem;\n}\n\n.lg-studio-theme-row {\n  justify-content: space-between;\n}\n\n.lg-studio-theme-trigger {\n  block-size: 3rem;\n  height: 3rem;\n  font-size: 0.9375rem;\n}\n\n.lg-studio-accordion {\n  inline-size: 100%;\n}\n\n.lg-studio-accordion-close {\n  position: absolute;\n  inset-block-start: 0;\n  inset-inline-end: 0;\n  z-index: 10;\n}\n\n.lg-studio-credit {\n  display: flex;\n  position: relative;\n  align-items: center;\n  gap: 0.75rem;\n  inline-size: 100%;\n  padding: 0.875rem 1rem;\n  border-radius: 1.375rem;\n  overflow: visible;\n}\n\n.lg-studio-credit-mark {\n  display: inline-flex;\n  flex: none;\n  inline-size: 2.5rem;\n  block-size: 2.5rem;\n  align-items: center;\n  justify-content: center;\n  border-radius: 999px;\n  color: var(--dsh-lg-accent, #6e9bff);\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\n}\n\n.lg-studio-credit-mark > svg {\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n}\n\n.lg-studio-credit-text {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n}\n\n.lg-studio-credit-name {\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n\n.lg-studio-credit-meta {\n  font-size: 0.75rem;\n  line-height: 1.35;\n  opacity: 0.65;\n}\n\n.lg-studio-reset-track {\n  inline-size: 100%;\n}\n\n.lg-studio-reset-fill {\n  background: var(--dsh-lg-accent, #0a84ff);\n  color: var(--dsh-lg-accent-ink, #000000);\n}\n\n@media (max-width: 760px) {\n  .lg-studio-dialog {\n    inline-size: calc(100vw - 1.25rem);\n    width: calc(100vw - 1.25rem);\n    max-block-size: calc(100dvh - 1.25rem);\n    max-height: calc(100dvh - 1.25rem);\n    padding: 1.125rem 1rem 0.875rem;\n    border-radius: 2rem;\n  }\n\n  .lg-studio-range-grid,\n  .lg-studio-select-grid {\n    grid-template-columns: 1fr;\n  }\n\n  .lg-studio-custom-form {\n    flex-wrap: wrap;\n  }\n}\n\n/* Official GlassButton skins layered over Harness' own composer triggers. */\n.lg-glass-skin-slot {\n  z-index: 100;\n  pointer-events: auto;\n}\n\n.lg-glass-skin-button {\n  inline-size: 100%;\n  block-size: 100%;\n  padding: 0 !important;\n  gap: 0 !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n  border-radius: 999px !important;\n}\n\n.lg-glass-skin-primary {\n  background-color: var(--dsw-alias-button-info-fill, #2563eb) !important;\n  color: var(--dsw-alias-label-on-color, #ffffff) !important;\n}\n\n.lg-glass-skin-content {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.25rem;\n  min-inline-size: 0;\n  max-inline-size: 100%;\n  overflow: hidden;\n  white-space: nowrap;\n}\n\n.lg-glass-skin-content svg {\n  flex: none;\n}\n\n/* The plugin page's Add control: two separate glass pills and the official\n   GlassPopover for its secondary choices (the slot's create-plugin row). */\n.lg-add-plugin-skins {\n  z-index: 100;\n  display: flex;\n  align-items: center;\n  pointer-events: none;\n}\n\n.lg-add-plugin-primary {\n  position: relative;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n  block-size: 100%;\n  pointer-events: auto;\n}\n\n.lg-add-plugin-more {\n  position: relative;\n  flex: none;\n  block-size: 100%;\n  pointer-events: auto;\n}\n\n.lg-add-plugin-trigger svg {\n  inline-size: 12px;\n  block-size: 12px;\n}\n\n.lg-add-plugin-popover {\n  inline-size: min(20rem, calc(100vw - 1rem));\n  padding: 0.375rem !important;\n  border-radius: 1.5rem !important;\n}\n\n.lg-add-plugin-menu {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-inline-size: 0;\n}\n\n.lg-add-plugin-menu [role='menuitem'] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  inline-size: 100%;\n  block-size: auto;\n  min-block-size: 72px;\n  box-sizing: border-box;\n  padding: 6px 12px;\n  border: 0;\n  border-radius: 14px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  text-align: start;\n  cursor: pointer;\n}\n\n.lg-add-plugin-menu [role='menuitem']:hover:not(:disabled),\n.lg-add-plugin-menu [role='menuitem']:focus-visible:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n  outline: none;\n}\n\n.lg-add-plugin-menu [role='menuitem']:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n.lg-add-plugin-item-icon {\n  display: inline-flex;\n  flex: none;\n  inline-size: 14px;\n  block-size: 14px;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-menu-icon, var(--dsw-alias-label-tertiary, #777777));\n}\n\n.lg-add-plugin-item-icon svg {\n  inline-size: 14px;\n  block-size: 14px;\n}\n\n.lg-add-plugin-item-copy {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-inline-size: 0;\n  white-space: normal;\n}\n\n.lg-add-plugin-item-description {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.lg-switch-skin-slot {\n  position: absolute;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  pointer-events: auto;\n}\n\n.lg-switch-skin-slot > div {\n  gap: 0 !important;\n}\n\n.lg-switch-skin-slot [data-slot='switch'] {\n  appearance: none;\n  margin: 0;\n  padding: 0;\n  border: 0 !important;\n  background: transparent !important;\n  box-shadow: none !important;\n  color: inherit;\n  font: inherit;\n  corner-shape: round;\n}\n\n.lg-switch-skin-slot [data-slot='switch'] * {\n  corner-shape: round;\n}\n\n.lg-switch-skin-slot label {\n  display: none !important;\n}\n\n.lg-settings-select-slot {\n  position: absolute;\n  z-index: 1;\n  pointer-events: auto;\n}\n\n.lg-settings-select {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  gap: 0 !important;\n}\n\n.lg-settings-select > div:first-child {\n  display: none !important;\n}\n\n.lg-settings-select > button {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  padding-inline: 0.625rem !important;\n  gap: 0.375rem !important;\n  border-radius: 999px !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-settings-select-content {\n  min-inline-size: min(11.5rem, calc(100vw - 1.5rem));\n}\n\n.lg-account-menu-anchor {\n  position: fixed;\n  /* Below Harness' modal overlay (z-index 1000). Previously 1005 put this\n     body-level portal on top of Settings and every other native dialog. */\n  z-index: 900;\n  pointer-events: auto;\n}\n\n.lg-account-menu-trigger {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  min-inline-size: 0 !important;\n  justify-content: flex-start !important;\n  gap: 0 !important;\n  padding: 0 0.75rem !important;\n  font-size: 0.875rem !important;\n  font-weight: 400 !important;\n  text-align: start;\n}\n\n.lg-account-trigger-content {\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n  inline-size: 100%;\n  min-inline-size: 0;\n}\n\n.lg-account-menu-trigger-compact {\n  justify-content: center !important;\n  padding: 0 !important;\n}\n\n.lg-account-menu {\n  min-inline-size: 190px;\n}\n\n.lg-preset-menu-anchor {\n  position: fixed;\n  z-index: 900;\n}\n\n.lg-preset-menu-trigger {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  min-inline-size: 0 !important;\n  justify-content: flex-start !important;\n  gap: 0 !important;\n  /* Mirror the native chip's geometry (8px padding, 4px gaps, 14px\n     chevron) and drop the transparent 1px layout border so the measured\n     width is not spent twice. The label can then truncate without pushing\n     either icon into the edge of the pill. */\n  padding: 0 0.5rem !important;\n  border-width: 0 !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-preset-menu-trigger > span {\n  flex: 1 1 0;\n  min-inline-size: 0;\n}\n\n.lg-preset-trigger-content {\n  display: flex;\n  align-items: center;\n  gap: 0.25rem;\n  min-inline-size: 0;\n  inline-size: 100%;\n}\n\n.lg-preset-trigger-content > svg:first-child {\n  inline-size: 1rem !important;\n  block-size: 1rem !important;\n}\n\n.lg-preset-trigger-content > svg:last-child {\n  inline-size: 0.875rem !important;\n  block-size: 0.875rem !important;\n}\n\n.lg-preset-trigger-content > span {\n  flex: 0 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-preset-menu {\n  inline-size: min(22rem, calc(100vw - 1.5rem));\n  max-block-size: min(32rem, 65dvh);\n  overflow-y: auto;\n  padding: 4px;\n}\n\n.lg-preset-menu [role='menuitemradio'] {\n  block-size: auto !important;\n  min-block-size: 2.5rem;\n  align-items: flex-start !important;\n  padding-block: 0.5rem !important;\n  white-space: normal !important;\n}\n\n.lg-preset-item {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n  padding-block: 0.25rem;\n}\n\n.lg-preset-item-name {\n  font-size: 0.875rem;\n  font-weight: 500;\n}\n\n.lg-preset-item-description {\n  font-size: 0.75rem;\n  line-height: 1.45;\n  opacity: 0.68;\n  white-space: normal;\n}\n\n.lg-model-seat {\n  display: inline-flex;\n  align-items: center;\n  min-inline-size: 0;\n}\n\n.lg-permission-seat {\n  display: inline-flex;\n  align-items: center;\n  min-inline-size: 0;\n}\n\n.lg-model-trigger,\n.lg-permission-trigger {\n  block-size: 2rem !important;\n  padding-inline: 0.625rem !important;\n  gap: 0.375rem !important;\n  border-radius: 999px !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-model-trigger-label {\n  max-inline-size: 12rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-native-shield {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n}\n.lg-permission-trigger .lg-native-shield svg,\n.lg-permission-menu [data-glass-item] .lg-native-shield svg {\n  inline-size: 16px;\n  block-size: 16px;\n}\n:is(.lg-permission-trigger, .lg-model-trigger) .lg-native-chevron {\n  width: 12px;\n  height: 12px;\n}\n:is(.lg-permission-trigger, .lg-model-trigger)[aria-expanded='true'] .lg-native-chevron {\n  transform: rotate(180deg);\n}\n\n.lg-permission-trigger-label {\n  max-inline-size: 8rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-permission-menu {\n  inline-size: min(18rem, calc(100vw - 1.5rem));\n  max-block-size: min(28rem, 60dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-permission-menu [role='menuitemradio'] {\n  block-size: auto;\n  min-block-size: 2.5rem;\n  padding-block: 0.45rem;\n  white-space: normal;\n}\n\n.lg-permission-option {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n  white-space: normal;\n}\n\n.lg-permission-option-description {\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  font-weight: 400;\n  line-height: 1.1rem;\n  white-space: normal;\n}\n\n.lg-permission-dialog {\n  inline-size: min(30rem, calc(100vw - 2rem));\n}\n\n.lg-signout-dialog {\n  inline-size: min(30rem, calc(100vw - 2rem));\n}\n\n.lg-signout-head {\n  display: flex;\n  flex: none;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 1rem;\n}\n\n.lg-signout-close {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-signout-close > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-signout-error {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary, #b42318);\n  font-size: 0.8125rem;\n  line-height: 1.25rem;\n}\n\n.lg-model-trigger-effort {\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n}\n\n.lg-model-menu {\n  inline-size: min(17rem, calc(100vw - 1.5rem));\n  max-block-size: min(28rem, 60dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-model-submenu {\n  inline-size: min(16rem, calc(100vw - 1.5rem));\n  max-block-size: min(22rem, 55dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-model-menu [data-glass-item],\n.lg-model-submenu [data-glass-item],\n.lg-permission-menu [data-glass-item] {\n  block-size: 2.125rem;\n  padding-inline: 0.625rem;\n  gap: 0.375rem;\n  border-radius: 0.875rem;\n  font-size: 0.8125rem;\n}\n\n.lg-model-menu [data-glass-item] svg,\n.lg-model-submenu [data-glass-item] svg,\n.lg-permission-menu [data-glass-item] svg {\n  inline-size: 0.75rem;\n  block-size: 0.75rem;\n}\n\n.lg-model-sub-value {\n  margin-inline-start: auto;\n  max-inline-size: 9rem;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  font-weight: 400;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-model-sub-value + svg {\n  margin-inline-start: 0.25rem !important;\n}\n\n.lg-model-error {\n  color: var(--dsw-alias-state-error-primary, #b42318) !important;\n  padding: 0.5rem 0.875rem;\n  font-size: 0.75rem;\n  line-height: 1.1rem;\n  white-space: normal;\n}\n\n.lg-model-empty {\n  padding: 0.625rem 0.875rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.8125rem;\n}\n\n.lg-model-pane-title {\n  padding: 0.5rem 0.875rem 0.25rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.6875rem;\n  font-weight: 500;\n  line-height: 1rem;\n}\n\n.lg-model-team-pane {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n\n.lg-model-team-help {\n  margin: 0;\n  padding: 0.15rem 0.875rem 0.6rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  line-height: 1.15rem;\n  white-space: normal;\n}\n\n/* Compact command menu: same DSH candidate model, rendered as a GlassCard. */\n.lg-command-menu-shell {\n  position: absolute;\n  bottom: calc(100% + 8px);\n  left: 0;\n  z-index: 100;\n  inline-size: 100%;\n  max-block-size: min(400px, 55dvh);\n  display: flex;\n  transform-origin: bottom left;\n  animation: lg-command-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@keyframes lg-command-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .lg-command-menu-shell {\n    animation: none;\n  }\n}\n\n.lg-command-menu {\n  display: flex;\n  flex-direction: column;\n  inline-size: 100%;\n  min-block-size: 0;\n  max-block-size: min(400px, 55dvh);\n  overflow: hidden;\n  padding: 0.375rem;\n  border-radius: 1.5rem !important;\n  box-sizing: border-box;\n  font-size: 0.8125rem;\n}\n\n.lg-command-menu > [data-glass-list] {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-block-size: 0;\n}\n\n.lg-command-anchor {\n  position: absolute;\n  top: 0;\n  left: 0;\n  inline-size: 36px;\n  block-size: 36px;\n  min-inline-size: 0;\n  padding: 0 !important;\n  border: 0 !important;\n  border-radius: 999px !important;\n  pointer-events: none;\n}\n\n/* Session/workspace context menus use the official GlassMenu instead of the\n   popup rendered by Harness's own context-menu plugin. */\nhtml[data-lg-context-menu] [data-menu-material] {\n  visibility: hidden !important;\n  pointer-events: none !important;\n}\n\n.lg-context-anchor {\n  position: fixed;\n  z-index: 1700;\n  inline-size: 0;\n  block-size: 0;\n}\n\n/* The hidden GlassMenu trigger is only the origin of the glass motion; its\n   circular glass body must not stay behind on the page after the menu opens. */\n.lg-context-anchor .lg-command-anchor {\n  inline-size: 2px !important;\n  block-size: 2px !important;\n  opacity: 0;\n}\n\n.lg-context-menu,\n.lg-context-submenu {\n  min-inline-size: 13.5rem;\n  max-inline-size: 20rem;\n  padding: 4px !important;\n}\n\n.lg-context-menu [role='menuitem'],\n.lg-context-submenu [role='menuitem'] {\n  block-size: auto !important;\n  min-block-size: 0 !important;\n  padding: 6px 8px !important;\n  font-size: 13px !important;\n  line-height: 20px !important;\n  gap: 6px !important;\n  border-radius: 10px !important;\n}\n\n.lg-context-menu[data-lg-kind='image'] {\n  min-inline-size: 10rem;\n  max-block-size: min(26rem, 85vh);\n  overflow-y: auto;\n}\n\n.lg-context-item-content {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-inline-size: 0;\n}\n\n.lg-context-icon {\n  display: inline-flex;\n  flex: none;\n  inline-size: 16px;\n  block-size: 16px;\n  align-items: center;\n  justify-content: center;\n}\n\n.lg-context-icon svg {\n  inline-size: 16px;\n  block-size: 16px;\n}\n\n.lg-context-icon img {\n  display: block;\n  inline-size: 14px;\n  block-size: 14px;\n  border-radius: 3px;\n  object-fit: contain;\n}\n\n.lg-context-item-danger {\n  color: var(--dsw-alias-error-fill, #d33c36) !important;\n}\n\n.lg-command-viewport {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-block-size: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 0.125rem;\n}\n\n.lg-command-group-title,\n.lg-command-section-title {\n  padding: 0.5rem 0.625rem 0.25rem;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.6875rem;\n  font-weight: 500;\n  line-height: 1rem;\n}\n\n.lg-command-item {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n  inline-size: 100%;\n  min-block-size: 2.5rem;\n  padding: 0.5rem 0.625rem;\n  border: 0;\n  border-radius: 0.875rem;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, #202020);\n  font: inherit;\n  font-size: 0.8125rem;\n  line-height: 1.25rem;\n  text-align: left;\n  cursor: pointer;\n}\n\n.lg-command-item[data-active] {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n}\n\n.lg-command-item[aria-selected='true'] {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n}\n\n.lg-command-item-icon {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  inline-size: 1.125rem;\n  block-size: 1.125rem;\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\n}\n\n.lg-command-item-icon svg {\n  inline-size: 0.875rem;\n  block-size: 0.875rem;\n}\n\n.lg-command-item-name {\n  flex: none;\n  max-inline-size: 48%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-item-alias {\n  flex: none;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.75rem;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-item-description {\n  flex: 1;\n  min-inline-size: 0;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.75rem;\n  text-align: right;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-drill {\n  display: inline-grid;\n  flex: none;\n  place-items: center;\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n  margin-inline-start: auto;\n  border-radius: 999px;\n  color: var(--dsw-alias-label-tertiary, #858585);\n}\n\n.lg-command-item[aria-selected='true'] .lg-command-drill {\n  color: var(--dsw-alias-label-primary, #202020);\n}\n\n.lg-command-crumbs {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.125rem;\n  padding: 0.125rem 0.25rem 0.375rem;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));\n  margin-bottom: 0.125rem;\n}\n\n.lg-command-crumb {\n  padding: 0.125rem 0.3125rem;\n  border: 0;\n  border-radius: 0.5rem;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\n  font: inherit;\n  font-size: 0.75rem;\n  cursor: pointer;\n}\n\n.lg-command-crumb:disabled {\n  color: var(--dsw-alias-label-primary, #202020);\n  cursor: default;\n}\n\n.lg-command-crumb-separator {\n  display: inline-flex;\n  align-items: center;\n  color: var(--dsw-alias-label-tertiary, #858585);\n}\n\n.lg-command-crumb-separator svg,\n.lg-command-drill svg {\n  inline-size: 0.8125rem;\n  block-size: 0.8125rem;\n}\n\n.lg-command-skeleton {\n  display: flex;\n  align-items: center;\n  block-size: 2.375rem;\n  padding: 0.5rem 0.625rem;\n  box-sizing: border-box;\n}\n\n.lg-command-skeleton span {\n  block-size: 1.125rem;\n  border-radius: 0.375rem;\n  background: var(--dsw-alias-bg-skeleton, rgba(127, 127, 127, 0.16));\n  opacity: 0.7;\n}\n\n/* Electron paints the caption buttons outside the DOM snapshot. Expose the\n   new title bar at the same time, without cutting the moving wave's own path. */\nhtml[data-windows-titlebar]:not([data-fullscreen]) {\n  --lg-caption-height: var(--dsh-windows-titlebar-height, var(--dsh-frame-chrome-top, 40px));\n}\nhtml[data-windows-titlebar][data-sweep]::view-transition-old(root),\nhtml[data-windows-titlebar][data-sweep]::view-transition-group(sweep-band),\nhtml[data-windows-titlebar] [data-sweep-band] {\n  mask-image: linear-gradient(transparent var(--lg-caption-height, 0px), black var(--lg-caption-height, 0px));\n}\n";
 
 // src/client/surfaces.css
-var surfaces_default = "/*\n * Lightweight glass for Harness' own surfaces. The page background and palette\n * stay stock. Translucent fills, inner rims and soft shadows do the work here;\n * no page-level filter, backdrop-filter or animation is added.\n */\n\n/* Match the Liquid Glass docs' type: Geist for UI, Geist Mono for code. */\nbody {\n  --dsh-font-family-text: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;\n  --dsh-font-family-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;\n  --dsw-alias-button-info-fill: #0064ff !important;\n  --dsw-alias-brand-primary: #0064ff !important;\n}\n\nhtml {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.92);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.48);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.6);\n  --dsh-lg-outline: rgba(24, 44, 82, 0.13);\n  --dsh-lg-shadow: 0 22px 46px -24px rgba(24, 44, 82, 0.3), 0 3px 12px rgba(24, 44, 82, 0.06);\n}\n\nbody[data-ds-dark-theme] {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.22);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.08);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.14);\n  --dsh-lg-outline: rgba(0, 0, 0, 0.5);\n  --dsh-lg-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.75), 0 3px 10px rgba(0, 0, 0, 0.25);\n}\n\n/* Settings is a large, text-heavy floating card: more opaque than the small\n   composer surfaces so secondary labels stay readable. */\n[data-shortcut-modal='settings'] {\n  border-radius: 2rem !important;\n  background-color: var(--dsw-alias-bg-layer-2);\n  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 94%, transparent) !important;\n  -webkit-backdrop-filter: blur(22px) saturate(150%);\n  backdrop-filter: blur(22px) saturate(150%);\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-shortcut-modal='settings'][data-lg-glass-backed] {\n  background: transparent !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n  box-shadow: none !important;\n}\n\n.lg-settings-glass {\n  border-radius: 2rem !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n:is([data-composer-card], [data-session-panel]) {\n  --dsh-lg-surface-fill: var(--dsw-alias-bg-layer-1);\n  background-color: var(--dsh-lg-surface-fill);\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) var(--dsh-lg-tint-mix, 78%),\n    transparent\n  ) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-composer-card] {\n  --dsh-lg-surface-fill: var(--dsw-specific-input-major);\n}\n\n[data-goal-bar] > div[data-lg-glass-backed] {\n  position: relative;\n  z-index: 1;\n  background: transparent !important;\n  box-shadow: none !important;\n}\n\n/* GoalBar paints its own menu surface through ::before. Leaving it up hides\n   the official GlassCard and leaves a second shadow under the bar. */\n[data-goal-bar] > div[data-lg-glass-backed]::before,\n[data-goal-bar] > div[data-lg-glass-backed]::after {\n  display: none !important;\n}\n\n[data-testid='todo-panel'][data-lg-glass-backed] {\n  position: relative;\n  z-index: 1;\n  background: transparent !important;\n  box-shadow: none !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n}\n\n[data-composer-card][data-lg-glass-backed] {\n  background: transparent !important;\n  box-shadow: none !important;\n  z-index: 1;\n}\n\n[data-session-panel] {\n  border-radius: 22px !important;\n}\n\n[data-session-panel][data-lg-glass-backed] {\n  background-color: transparent !important;\n  box-shadow: none !important;\n  z-index: 30 !important;\n}\n\n.lg-session-panel-glass {\n  border-radius: 22px !important;\n  z-index: 29;\n}\n\n/* Harness menus already have a material child with its own backdrop filter;\n   light that child once and add the glass rim outside it. */\n[data-menu-material] {\n  border-radius: 20px;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-menu-material] > [class*='_material'] {\n  border-radius: inherit;\n  background: var(--dsw-alias-bg-overlay);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-overlay) 96%,\n    transparent\n  ) !important;\n  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;\n  backdrop-filter: blur(22px) saturate(160%) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge);\n}\n\n@keyframes lg-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n/* Harness's non-context menus (permission, selects) carry no phase animation. */\n[data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n  transform-origin: bottom center;\n  animation: lg-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n[data-model-menu][data-menu-material] {\n  border-radius: 22px !important;\n}\n\n@keyframes lg-model-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n[data-model-menu] {\n  transform-origin: bottom right;\n  animation: lg-model-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  [data-model-menu],\n  [data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n    animation: none;\n  }\n}\n\n/* The model/reasoning menu: its rows stay Harness' own controls. */\n[data-model-menu] button {\n  border-radius: 14px;\n}\n\n/* Composer toolbar: rings on every control, translucent fill on soft chips. */\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 62%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']):hover:not(:disabled) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 76%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    0 4px 12px -8px var(--dsh-lg-outline);\n}\n\n[data-composer-card] button[class*='_primary']:not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, 0.55),\n    inset 0 -1px 0 rgba(0, 0, 0, 0.18),\n    0 4px 12px -2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 46%, transparent);\n}\n\n@media (prefers-reduced-transparency: reduce) {\n  html {\n    --dsh-lg-tint-mix: 96% !important;\n  }\n}\n";
+var surfaces_default = "/*\n * Lightweight glass for Harness' own surfaces. The page background and palette\n * stay stock. Translucent fills, inner rims and soft shadows do the work here;\n * no page-level filter, backdrop-filter or animation is added.\n */\n\n/* Match the Liquid Glass docs' type: Geist for UI, Geist Mono for code. */\nbody {\n  --dsh-font-family-text: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;\n  --dsh-font-family-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;\n  --dsw-alias-button-info-fill: #0064ff !important;\n  --dsw-alias-brand-primary: #0064ff !important;\n}\n\nhtml {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.92);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.48);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.6);\n  --dsh-lg-outline: rgba(24, 44, 82, 0.13);\n  --dsh-lg-shadow: 0 22px 46px -24px rgba(24, 44, 82, 0.3), 0 3px 12px rgba(24, 44, 82, 0.06);\n}\n\nbody[data-ds-dark-theme] {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.22);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.08);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.14);\n  --dsh-lg-outline: rgba(0, 0, 0, 0.5);\n  --dsh-lg-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.75), 0 3px 10px rgba(0, 0, 0, 0.25);\n}\n\n/* Settings is a large, text-heavy floating card. Paint it with CSS only: a\n   GlassLayer behind it snapshots the page, which also contains the dialog and\n   its nested glass controls, so every hover/scroll can feed those captures\n   back into the canvas as a bright smear and an expensive full-panel redraw. */\n[data-shortcut-modal='settings'] {\n  border-radius: 2rem !important;\n  background-color: var(--dsw-alias-bg-layer-2) !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n/* The stock mask dims and backdrop-blurs the whole page, which makes every\n   control behind it re-composite while the pointer moves inside Settings. Keep\n   the click blocker but let the lightweight surfaces behind stay untouched. */\n[role='presentation']:has(> [data-shortcut-modal='settings']) > [aria-hidden='true'] {\n  background: transparent !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n}\n\n:is([data-composer-card], [data-session-panel]) {\n  --dsh-lg-surface-fill: var(--dsw-alias-bg-layer-1);\n  background-color: var(--dsh-lg-surface-fill);\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) var(--dsh-lg-tint-mix, 78%),\n    transparent\n  ) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-composer-card] {\n  --dsh-lg-surface-fill: var(--dsw-specific-input-major);\n}\n\n/* Harness paints a 36px transparent-to-bg-base fade on the composer seat, the\n   layer around the input card. On the light glass composer that reads as an\n   extra slab of colour beneath the card, so the seat stays the page colour. */\n[data-composer-seat] {\n  background: none !important;\n}\n\n/* The sticky seat overlaps the transcript. End the fade at the readings,\n   regardless of draft height, font size or the number of rows in the dock. */\n[data-conversation-content][data-content-phase='active'] [data-composer-seat]:has([data-composer-dock]) {\n  anchor-scope: --lg-dock;\n}\n[data-composer-seat] [data-composer-dock] {\n  anchor-name: --lg-dock;\n}\n[data-conversation-content][data-content-phase='active'] [data-composer-seat]:has([data-composer-dock])::after {\n  content: '';\n  position: absolute;\n  position-anchor: --lg-dock;\n  inset: auto 0 0;\n  top: calc(anchor(top, calc(100% - 36px)) - 32px);\n  z-index: -1;\n  pointer-events: none;\n  background: linear-gradient(to bottom, transparent, var(--dsw-alias-bg-base) 28px);\n}\n\n/* Only the composer keeps an official GlassCard behind it. Its foreground\n   stays transparent while the glass is active; modals park the glass in\n   ComposerGlassCard and this rule falls back to the lightweight CSS surface. */\n[data-composer-card][data-lg-glass-backed] {\n  position: relative;\n  z-index: 1;\n  background: transparent !important;\n  box-shadow: none !important;\n}\n\n[data-session-panel] {\n  border-radius: 22px !important;\n}\n\n/* Harness menus already have a material child with its own backdrop filter;\n   light that child once and add the glass rim outside it. */\n[data-menu-material] {\n  border-radius: 20px;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-menu-material] > [class*='_material'] {\n  border-radius: inherit;\n  background: var(--dsw-alias-bg-overlay);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-overlay) 96%,\n    transparent\n  ) !important;\n  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;\n  backdrop-filter: blur(22px) saturate(160%) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge);\n}\n\n/* Retain the native material until its glass is mounted. */\n[data-menu-material]:has(> [class*='_material'] > .lg-workspace-view-glass) {\n  border-radius: 18px !important;\n  box-shadow: var(--dsh-lg-shadow) !important;\n  background: transparent !important;\n}\n[data-menu-material] > [class*='_material']:has(> .lg-workspace-view-glass) {\n  background: transparent !important;\n  box-shadow: none !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n}\n.lg-workspace-view-glass[data-glass-fit] {\n  overflow: clip;\n}\n\n@keyframes lg-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n/* Harness's non-context menus (permission, selects) carry no phase animation. */\n[data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n  transform-origin: bottom center;\n  animation: lg-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n[data-model-menu][data-menu-material] {\n  border-radius: 22px !important;\n}\n\n@keyframes lg-model-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n[data-model-menu] {\n  transform-origin: bottom right;\n  animation: lg-model-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  [data-model-menu],\n  [data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n    animation: none;\n  }\n}\n\n/* The model/reasoning menu: its rows stay Harness' own controls. */\n[data-model-menu] button {\n  border-radius: 14px;\n}\n\n/* Composer toolbar: rings on every control, translucent fill on soft chips. */\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 62%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']):hover:not(:disabled) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 76%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    0 4px 12px -8px var(--dsh-lg-outline);\n}\n\n[data-composer-card] button[class*='_primary']:not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, 0.55),\n    inset 0 -1px 0 rgba(0, 0, 0, 0.18),\n    0 4px 12px -2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 46%, transparent);\n}\n\n@media (prefers-reduced-transparency: reduce) {\n  html {\n    --dsh-lg-tint-mix: 96% !important;\n  }\n}\n\n/* Keep highlights local. No transform or filter on scrolling or draggable roots. */\nbody {\n  --lg-pane: var(--dsw-alias-bg-layer-2, #fff);\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 38%), transparent 52%, rgb(130 170 240 / 6%));\n  --lg-bevel: inset 0 1px var(--dsh-lg-rim-hi), inset 0 -1px var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge), 0 0 0 1px var(--dsh-lg-outline);\n  --lg-compact: var(--lg-bevel), 0 3px 8px -5px var(--dsh-lg-outline);\n}\nbody[data-ds-dark-theme] {\n  --lg-pane: var(--dsw-alias-bg-layer-2, #28282b);\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 8%), transparent 55%, rgb(130 170 240 / 4%));\n}\n\n@media (forced-colors: none) {\n  :is([data-search-field], input[data-files-search]:not([data-search-field] *),\n      [data-menu-field]:not([data-search-field] *), [data-session-panel-toggle],\n      [data-dockkit-add-tab], [data-sidebar-opener], [data-sidebar-toggle],\n      [data-sidebar-right-toggle], [data-files-search-toggle],\n      [data-shortcut-modal='settings'] input:is([type='text'], [type='search']):not([data-search-field] *, .lg-ui *)) {\n    border-radius: 14px;\n    background-color: color-mix(in srgb, var(--lg-pane) var(--dsh-lg-tint-mix), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  :is([data-search-field], [data-files-search], [data-menu-field]):focus-within {\n    box-shadow: var(--lg-bevel), 0 0 0 2px color-mix(in srgb, var(--dsh-lg-accent) 56%, transparent);\n  }\n\n  :is([data-dockkit-tab], [data-sidebar-right-tab],\n      [data-shortcut-modal='settings'] [role='tab']):is(:hover, [aria-selected='true'], [aria-current='page'], [aria-current='true']) {\n    border-radius: 12px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  :is([data-dockkit-tab], [data-sidebar-right-tab], [data-shortcut-modal='settings'] [role='tab'])[aria-selected='true'] {\n    background-color: color-mix(in srgb, var(--dsh-lg-accent) 13%, var(--lg-pane));\n    box-shadow: var(--lg-bevel), inset 0 -2px color-mix(in srgb, var(--dsh-lg-accent) 65%, transparent);\n  }\n\n  /* The sidebar rows use transparent inline borders for their hit area.\n     Paint only inside those borders so there is a single selection shape. */\n  [data-sidebar-list-area] [role='treeitem'][aria-selected='true'] {\n    background: linear-gradient(105deg,\n      color-mix(in srgb, var(--dsh-lg-accent) 11%, transparent),\n      color-mix(in srgb, var(--dsh-lg-accent) 6%, transparent)) padding-box;\n    border-radius: 12px;\n    box-shadow: none;\n  }\n  body[data-ds-dark-theme] [data-sidebar-list-area] [role='treeitem'][aria-selected='true'] {\n    background: linear-gradient(105deg,\n      color-mix(in srgb, var(--dsh-lg-accent) 23%, transparent),\n      color-mix(in srgb, var(--dsh-lg-accent) 12%, transparent)) padding-box;\n  }\n  [data-sidebar-list-area] [role='treeitem'][aria-selected='false']:hover {\n    background-color: color-mix(in srgb, currentColor 5%, transparent);\n    border-radius: 12px;\n  }\n  /* The workspace header's 28px search/view/add buttons stay Harness' own flat\n     icons. A glass bevel turns the three of them into empty white boxes on the\n     light sidebar. */\n  :is([data-plugin-toolbar], [data-discover-toolbar]) button:not([data-glass-host], [disabled], [aria-disabled='true'], [role='switch']) {\n    border-radius: 14px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  [data-composer-card] :is([data-composer-chip], [data-composer-quote]):not([data-composer-chip-selected]) {\n    border-radius: 8px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel);\n  }\n\n  :is([data-dockkit-float], [data-quote-popover]) {\n    background-color: color-mix(in srgb, var(--lg-pane) 97%, transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);\n  }\n\n  /* The stats attribute sits on the inner <dl>, not on the floating dialog.\n     Skin the portaled dialog panel itself so the rows stay borderless. */\n  body > div[role='dialog'][style*='position-anchor'] {\n    background-color: color-mix(in srgb, var(--lg-pane) 97%, transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);\n  }\n}\n\n/* The shader renders beyond the frame for refraction. Its transparent\n   overscan must not increase the editor's scrollable overflow on caret moves. */\n.lg-composer-glass[data-glass-fit],\n[data-composer-card] button[data-glass-host] {\n  overflow: clip;\n  overflow-clip-margin: 12px;\n}\n";
 
 // src/client/index.tsx
-var import_jsx_runtime59 = require("react/jsx-runtime");
+var import_jsx_runtime57 = require("react/jsx-runtime");
 var inject = ["slots", "locale", "theme", "uiWorkspace"];
 var STYLE_ATTRIBUTE = "data-dsh-liquid-glass";
 var installStyles = () => {
@@ -45345,7 +45052,7 @@ function apply(ctx) {
     locale: NS
   }, (props) => {
     const slotProps = props;
-    return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
       NewSessionButton,
       {
         ...slotProps,
@@ -45361,7 +45068,7 @@ function apply(ctx) {
     order: 60,
     locale: NS,
     label: () => t("title")
-  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
     StudioHost,
     {
       ...props,
@@ -45376,7 +45083,7 @@ function apply(ctx) {
     order: 50,
     locale: NS,
     label: () => t("trigger")
-  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
     StudioSettingsSection,
     {
       ...props,
@@ -45391,7 +45098,7 @@ function apply(ctx) {
       name: "shell.overlay",
       id: "liquid-glass-context-menu",
       order: 70
-    }, () => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ContextMenuGlass, { contextMenus })));
+    }, () => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(ContextMenuGlass, { contextMenus })));
   });
   ctx.inject(["slots", "inputTriggers", "sessions"], (scope) => {
     const sessions = scope.get("sessions");
@@ -45424,7 +45131,7 @@ function apply(ctx) {
           }
         };
       }
-    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SlashMenu, { ...props, t: slashT })));
+    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(SlashMenu, { ...props, t: slashT })));
   });
   ctx.inject(["slots", "remote.permissionPresets"], (scope) => {
     const permission = scope.get("remote.permissionPresets");
@@ -45436,7 +45143,7 @@ function apply(ctx) {
         sessionId: String(sessionId),
         remote: permission
       })
-    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PermissionMenu, { ...props })));
+    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(PermissionMenu, { ...props })));
   });
   ctx.inject(["slots", "modelDirectories"], (scope) => {
     const models = scope.get("modelDirectories");
@@ -45448,7 +45155,7 @@ function apply(ctx) {
         directory: models.directoryFor(String(sessionId)),
         sessionId: String(sessionId)
       })
-    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ModelMenu, { ...props, setTeamMode })));
+    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(ModelMenu, { ...props, setTeamMode })));
   });
 }
 

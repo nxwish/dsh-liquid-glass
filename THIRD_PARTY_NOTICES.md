@@ -5,7 +5,7 @@ This bundle redistributes or compiles the following third-party works:
 ## Liquid Glass UI
 
 - Project: [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) — v4.0 Beta
-- Files: `vendor/liquid-glass/**` (copied verbatim), compiled into `client.js`
+- Files: `vendor/liquid-glass/**` (local changes to frame presentation and theme invalidation), compiled into `client.js`
 - License: MIT
 - Copyright: Copyright (c) 2026 Bilal Abdullah Gürşen
 - License text: `licenses/liquid-glass-LICENSE.txt`

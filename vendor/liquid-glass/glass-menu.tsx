@@ -86,7 +86,7 @@ export type GlassMenuItemProps = { className?: string } & Omit<ComponentProps<ty
 
 export type GlassMenuCheckboxItemProps = { children?: ReactNode; className?: string } & Omit<ComponentProps<typeof MenuCheckboxItem>, 'children' | 'className' | 'render'>
 
-export type GlassMenuRadioItemProps = { children?: ReactNode; className?: string } & Omit<ComponentProps<typeof MenuRadioItem>, 'children' | 'className' | 'render'>
+export type GlassMenuRadioItemProps = { indicator?: ReactNode; children?: ReactNode; className?: string } & Omit<ComponentProps<typeof MenuRadioItem>, 'children' | 'className' | 'render'>
 
 export type GlassMenuSubTriggerProps = { children?: ReactNode; className?: string } & Omit<ComponentProps<typeof MenuSubTrigger>, 'children' | 'className' | 'render'>
 
@@ -168,12 +168,12 @@ export function GlassMenuRadioGroup({ className = '', ...rest }: { className?: s
 }
 
 /** One choice in a GlassMenuRadioGroup. */
-export function GlassMenuRadioItem({ children, className = '', ...rest }: GlassMenuRadioItemProps) {
+export function GlassMenuRadioItem({ children, indicator, className = '', ...rest }: GlassMenuRadioItemProps) {
   return (
     <MenuRadioItem data-glass-item="" className={`${ROW} ${className}`} {...rest}>
       {children}
       <MenuItemIndicator className="ml-auto pl-4">
-        <span aria-hidden className="block size-2 rounded-full bg-current" />
+        {indicator ?? <span aria-hidden className="block size-2 rounded-full bg-current" />}
       </MenuItemIndicator>
     </MenuRadioItem>
   )

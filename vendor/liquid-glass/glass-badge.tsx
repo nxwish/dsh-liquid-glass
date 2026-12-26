@@ -13,6 +13,7 @@
 // badge's positioned parent speeds the flow up. Reduced motion: still, centred text.
 // Without WebGL2 a CSS marquee runs instead. COPY VERBATIM. MIT.
 
+import { outputOptions } from './present'
 import { useEffect, useRef } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
@@ -41,7 +42,7 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
   useEffect(() => {
     const canvas = canvasRef.current
     const host = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     const engine = getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 

@@ -14,7 +14,7 @@ import {
   GlassMenuSubTrigger,
   GlassMenuTrigger,
 } from '../../vendor/liquid-glass/glass-menu'
-import { LayersIcon } from './icons'
+import { IconCheckOutlineRegular, IconDataOutlineRegular, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useGlassSettings } from './settings'
 
 type Effort = { id: string; name: string }
@@ -170,9 +170,10 @@ export function ModelMenu({
           className="lg-model-trigger"
           aria-label={`模型: ${currentLabel}${effortLabel === undefined ? '' : `, 推理等级: ${effortLabel}`}`}
         >
-          <LayersIcon />
+          <IconDataOutlineRegular size={16} />
           <span className="lg-model-trigger-label">{currentLabel}</span>
           {effortLabel !== undefined && <span className="lg-model-trigger-effort">{effortLabel}</span>}
+          <IconChevronDownOutlineRegular className="lg-native-chevron" />
         </GlassMenuTrigger>
         <GlassMenuContent className="lg-model-menu" align="end" sideOffset={10}>
           {error !== null && pane === null && (
@@ -220,7 +221,7 @@ export function ModelMenu({
                       {state.groups.flatMap(group => [
                         <GlassMenuLabel key={`group:${group.id}`}>{group.name}</GlassMenuLabel>,
                         ...group.models.map(model => (
-                          <GlassMenuRadioItem key={`${group.id}/${model.id}`} value={keyOf(group.id, model.id)}>
+                          <GlassMenuRadioItem indicator={<IconCheckOutlineRegular size={16} />} key={`${group.id}/${model.id}`} value={keyOf(group.id, model.id)}>
                             {model.name}
                           </GlassMenuRadioItem>
                         )),
@@ -241,7 +242,7 @@ export function ModelMenu({
                       onValueChange={chooseEffort}
                     >
                       {effortChoices.map(choice => (
-                        <GlassMenuRadioItem key={choice.id} value={choice.id}>
+                        <GlassMenuRadioItem indicator={<IconCheckOutlineRegular size={16} />} key={choice.id} value={choice.id}>
                           {choice.label}
                         </GlassMenuRadioItem>
                       ))}

@@ -31,6 +31,7 @@
 //   data-glass-traveling  — paint the selected label as unselected, so it reads under clear glass
 // Without WebGL2 or with reduced motion the highlight simply jumps. COPY VERBATIM. MIT.
 
+import { outputOptions } from './present'
 import { useEffect, useRef } from 'react'
 
 import { drawAround, drawDom, textBehind } from './dom-snapshot'
@@ -181,7 +182,7 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
   useEffect(() => {
     const canvas = canvasRef.current
     const root = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     const engine = disabled ? null : getGlassEngine()
     if (!canvas || !root || !ctx || !engine) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')

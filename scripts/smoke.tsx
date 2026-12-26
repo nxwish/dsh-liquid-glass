@@ -63,8 +63,9 @@ async function main() {
 const { StudioHost, StudioButton, NewSessionButton, StudioSettingsSection } = await import('../src/client/studio')
 const { SlashMenu } = await import('../src/client/slash-menu')
 const { ComposerButtonSkins } = await import('../src/client/composer-button-skins')
+const { WorkspaceViewGlass } = await import('../src/client/workspace-view-glass')
+const { ComposerGlassCard } = await import('../src/client/composer-glass-card')
 const { ModelMenu } = await import('../src/client/model-menu')
-const { DockGlassCards } = await import('../src/client/dock-glass-cards')
 const { PermissionMenu } = await import('../src/client/permission-menu')
 const { ContextMenuGlass } = await import('../src/client/context-menu-glass')
 const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skins')
@@ -167,12 +168,18 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   slashComposer.setAttribute('data-composer-card', '')
   const slashEditor = dom.window.document.createElement('div')
   slashEditor.setAttribute('contenteditable', 'true')
+  slashEditor.setAttribute('data-composer-input', '')
   slashComposer.appendChild(slashEditor)
   dom.window.document.body.appendChild(slashComposer)
+  slashEditor.focus()
   triggerRoot.render(React.createElement(SlashMenu, {
     menu: { subscribe: () => () => {}, getSnapshot: () => menuState },
     headers: { subscribe: () => () => {}, getSnapshot: () => emptyHeaders },
-    onPick: (source, index, action) => { picked = `${source}:${index}:${action ?? 'pick'}` },
+    onPick: (source, index, action) => {
+      picked = `${source}:${index}:${action ?? 'pick'}`
+      slashEditor.innerHTML = '<p><span data-composer-command="export" contenteditable="false">/export</span><br></p>'
+      document.getSelection()?.collapse(slashEditor.firstChild, 0)
+    },
     onHover: () => {},
     onCrumb: () => {},
     onDismiss: () => {},
@@ -185,7 +192,12 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   console.log('slash focus restored', dom.window.document.activeElement === slashEditor, commandMenu !== null)
   commandOption?.click()
   await new Promise((resolve) => setTimeout(resolve, 60))
-  console.log('slash pick', picked)
+  const caret = document.getSelection()
+  if (picked !== 'commands:1:pick' || caret?.anchorNode !== slashEditor.firstChild ||
+      caret?.anchorOffset !== 1 || !caret.isCollapsed || document.activeElement !== slashEditor) {
+    errors.push(new Error('command selection did not leave a caret after the chip'))
+  }
+  console.log('slash pick', picked, caret?.anchorOffset)
   if (errors.length > 0) console.log('errors after menu', errors.slice(0, 3).join('\n'))
   slashComposer.remove()
   const sourceCard = dom.window.document.createElement('div')
@@ -203,13 +215,83 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
     left: 100, top: 200, right: 132, bottom: 232, width: 32, height: 32, x: 100, y: 200,
     toJSON: () => ({}),
   }) as DOMRect
+  // A browser queues a first size report on every new subscription.
+  // Recreating observers from a measurement would cause a frame loop.
+  let subscriptions = 0
+  class InitialSizeObserver extends NoopObserver {
+    constructor(private readonly notify: () => void) { super() }
+    observe() { subscriptions++; queueMicrotask(() => this.notify()) }
+  }
+  globals.ResizeObserver = InitialSizeObserver
   triggerRoot.render(React.createElement(ComposerButtonSkins, { surface: 'hybrid', tint: 0.55 }))
   await new Promise((resolve) => setTimeout(resolve, 80))
+  if (subscriptions !== 2) errors.push(new Error('composer buttons resubscribed while idle: ' + subscriptions))
+  subscriptions = 0
   const skinButton = dom.window.document.querySelector<HTMLButtonElement>('.lg-glass-skin-button')
   console.log('composer skin applied', skinButton !== null, sourceButton.style.opacity, sourceButton.style.pointerEvents)
   skinButton?.click()
   console.log('composer skin forwards click', sourceClicks)
   sourceCard.remove()
+
+  const glassComposer = document.createElement('div')
+  glassComposer.setAttribute('data-composer-card', '')
+  glassComposer.getBoundingClientRect = () => ({
+    left: 100, top: 300, right: 900, bottom: 420, width: 800, height: 120, x: 100, y: 300,
+    toJSON: () => ({}),
+  }) as DOMRect
+  document.body.appendChild(glassComposer)
+  triggerRoot.render(React.createElement(ComposerGlassCard, { surface: 'hybrid', tint: 0.55, blur: 10 }))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  if (subscriptions !== 0) errors.push(new Error('composer backing should follow CSS layout without a resize subscription'))
+  globals.ResizeObserver = NoopObserver
+  const backing = glassComposer.querySelector<HTMLElement>(':scope > .lg-composer-glass[data-glass-fit]')
+  const composerGlassVisible = backing !== null && parseFloat(backing.style.inset) === 0 && !backing.style.height && !backing.style.width
+  const composerGlassIsolated = glassComposer.hasAttribute('data-glass-skip')
+    && glassComposer.hasAttribute('data-lg-glass-backed')
+  const composerModal = document.createElement('div')
+  composerModal.setAttribute('role', 'dialog')
+  composerModal.setAttribute('aria-modal', 'true')
+  document.body.appendChild(composerModal)
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  const composerParkedInModal = document.querySelector('.lg-composer-glass') === null
+    && !glassComposer.hasAttribute('data-glass-skip')
+    && !glassComposer.hasAttribute('data-lg-glass-backed')
+  composerModal.remove()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  const composerResumed = document.querySelector('.lg-composer-glass') !== null
+    && glassComposer.hasAttribute('data-glass-skip')
+    && glassComposer.hasAttribute('data-lg-glass-backed')
+  console.log('composer keeps official liquid glass', composerGlassVisible, composerGlassIsolated)
+  console.log('composer parks under modals and resumes afterwards', composerParkedInModal, composerResumed)
+  if (!composerGlassVisible || !composerGlassIsolated) errors.push(new Error('composer did not keep isolated GlassCard backing'))
+  if (!composerParkedInModal || !composerResumed) errors.push(new Error('composer glass was not parked and restored around a modal'))
+  triggerRoot.render(null)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  glassComposer.remove()
+
+  triggerRoot.render(React.createElement(WorkspaceViewGlass, {
+    settings: { surface: 'liquid', tint: 55, blur: 10, accent: 'aurora', customAccent: '#0064ff' },
+  }))
+  const viewMenu = document.createElement('div')
+  viewMenu.setAttribute('data-menu-material', 'translucent')
+  viewMenu.className = 'test_viewOptionsMenu'
+  viewMenu.innerHTML = '<div class="test_material"></div><button aria-checked="true">A</button>'
+  const unrelated = viewMenu.cloneNode(true) as HTMLElement
+  unrelated.className = 'other_menu'
+  const row = viewMenu.querySelector('button')
+  document.body.append(viewMenu, unrelated)
+  await new Promise(resolve => setTimeout(resolve, 80))
+  const mounted = viewMenu.querySelector('.test_material > .lg-workspace-view-glass[data-glass-host]') !== null
+    && row === viewMenu.querySelector('button') && row?.getAttribute('aria-checked') === 'true'
+    && !unrelated.querySelector('[data-glass-host]')
+  viewMenu.remove()
+  unrelated.remove()
+  await new Promise(resolve => setTimeout(resolve, 80))
+  const released = !viewMenu.querySelector('[data-glass-host]') && !viewMenu.hasAttribute('data-glass-skip')
+  console.log('workspace view glass mounted and released', mounted, released)
+  if (!mounted || !released) errors.push(new Error('workspace view menu glass lifecycle'))
+  triggerRoot.render(null)
+
   const modelState = {
     current: { provider: 'provider', model: 'model', reasoningEffort: 'high' },
     status: 'ready' as const,
@@ -264,6 +346,11 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   permissionTrigger?.click()
   await new Promise((resolve) => setTimeout(resolve, 250))
   const permissionItems = [...dom.window.document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
+  if (!permissionTrigger?.querySelector('[data-native="PermissionIconWorkspaceWriteMedium"]') ||
+      !permissionItems.every((row, i) => row.querySelector('[data-native="PermissionIcon' +
+        ['ReadOnly', 'WorkspaceWrite', 'FullAccess', 'AutoReview'][i] + 'Regular"]'))) {
+    errors.push(new Error('permission glyph mapping failed'))
+  }
   const autoItem = permissionItems.find((element) => element.textContent?.includes('自动审查'))
   console.log('permission glass menu opens', permissionItems.length, autoItem !== undefined)
   autoItem?.click()
@@ -339,6 +426,24 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   if (!submenuIcon) errors.push(new Error('context submenu application icon missing'))
   setMenuActive(null)
   await new Promise((resolve) => setTimeout(resolve, 200))
+  const pickedImages: string[] = []
+  const imageActions = [
+    { id: 'copyImage', label: '复制图片' },
+    { id: 'reveal', label: '在文件夹中显示', disabled: true },
+  ]
+  contextMenus.resolve = () => ({
+    source: { subscribe: () => () => {}, getSnapshot: () => imageActions },
+    select: (id: string) => { pickedImages.push(id) },
+    dispose: () => {},
+  })
+  setMenuActive({ kind: 'image' })
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const imageMenu = document.querySelector('.lg-context-menu[data-lg-kind=image][data-glass-popup]')
+  const imageRows = imageMenu?.querySelectorAll<HTMLElement>('[role=menuitem]')
+  imageRows?.[1]?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+  imageRows?.[0]?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+  console.log('image glass context menu', imageRows?.length, pickedImages)
+  if (imageRows?.length !== 2 || pickedImages.join() !== 'copyImage') errors.push(new Error('image menu did not dispatch exactly one enabled action'))
   nativeMenu.remove()
 
   const settingsModal = dom.window.document.createElement('div')
@@ -361,28 +466,6 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   console.log('settings switch markup', dom.window.document.querySelector('.lg-switch-skin-slot')?.outerHTML.slice(0, 500))
   settingsModal.remove()
 
-  const dockParent = document.createElement('div')
-  const goalDock = document.createElement('div')
-  goalDock.setAttribute('data-goal-bar', '')
-  const goalBar = document.createElement('div')
-  goalBar.getBoundingClientRect = () => ({
-    left: 40, top: 0, right: 840, bottom: 36, width: 800, height: 36, x: 40, y: 0,
-    toJSON: () => ({}),
-  }) as DOMRect
-  goalDock.appendChild(goalBar)
-  dockParent.appendChild(goalDock)
-  document.body.appendChild(dockParent)
-  triggerRoot.render(React.createElement(DockGlassCards, { surface: 'hybrid', tint: 0.55, blur: 10 }))
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-  const goalGlass = [...goalDock.children].filter((element) => element.hasAttribute('data-glass-host'))
-  console.log(
-    'goal bar keeps one glass layer',
-    goalGlass.length === 1,
-    goalGlass.length,
-    goalGlass[0]?.hasAttribute('data-lg-glass-backed'),
-  )
-  if (goalGlass.length !== 1) errors.push(new Error(`goal bar rendered ${goalGlass.length} glass layers`))
-  dockParent.remove()
   triggerRoot.unmount()
   await new Promise((resolve) => setTimeout(resolve, 50))
 
@@ -417,7 +500,7 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   const whileOpen = refreshCount
   smokeDialog.remove()
   await new Promise((resolve) => setTimeout(resolve, 150))
-  const modalRefresh = whileOpen === 0 && refreshCount > 0
+  const modalRefresh = whileOpen === 0 && refreshCount === 1
   console.log('glass hosts refresh after the last modal closes', modalRefresh, whileOpen, refreshCount)
   if (!modalRefresh) errors.push(new Error('glass hosts were not refreshed after a modal closed'))
   stopModalRefresh()
@@ -535,6 +618,37 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
     && installedCss.includes('inset-block-start: var(--dsh-frame-chrome-top, 0px)')
   console.log('glass dialog backdrop leaves the Windows caption strip clear', captionRule)
   if (!captionRule) errors.push(new Error('glass dialog backdrop covers the Windows caption strip'))
+  const statsDialogSkin = installedCss.includes("body > div[role='dialog'][style*='position-anchor']")
+    && !installedCss.includes('[data-dockkit-float], [data-quote-popover], [data-session-stats-details]')
+    && !/\[data-session-stats-details\]\s*\{[^}]*background-color:/.test(installedCss)
+  console.log('stats dialog skins the portaled panel instead of framing its details list', statsDialogSkin)
+  if (!statsDialogSkin) errors.push(new Error('stats dialog frame lands on its inner details list'))
+  const sidebarHeaderActions = !installedCss.includes('[data-sidebar-workspace-header]')
+  const dockMask = installedCss.match(/\[data-composer-seat\]:has\(\[data-composer-dock\]\)::after\s*\{([^}]+)\}/)?.[1] ?? ''
+  const dockProtected = installedCss.includes('anchor-name: --lg-dock')
+    && dockMask.includes('position-anchor: --lg-dock') && dockMask.includes('anchor(top,')
+    && dockMask.includes('pointer-events: none') && dockMask.includes('var(--dsw-alias-bg-base) 28px')
+  console.log('sticky composer shields stats while scrolling', dockProtected)
+  if (!dockProtected) errors.push(new Error('transcript can overlap the composer dock'))
+  const composerSeatFlat = /\[data-composer-seat\]\s*\{[^}]*background:\s*none !important;/.test(installedCss)
+  console.log('workspace header actions stay native flat buttons; composer seat has no fade', sidebarHeaderActions, composerSeatFlat)
+  if (!sidebarHeaderActions) errors.push(new Error('workspace header action buttons still receive the glass bevel'))
+  if (!composerSeatFlat) errors.push(new Error('composer seat still paints its native background fade'))
+  const solidSettings = /\[data-shortcut-modal='settings'\]\s*\{[^}]*background-color:\s*var\(--dsw-alias-bg-layer-2\) !important;[^}]*backdrop-filter:\s*none !important;/.test(installedCss)
+    && !installedCss.includes('.lg-settings-glass')
+    && !installedCss.includes('.lg-dock-glass')
+    && !installedCss.includes('.lg-session-panel-glass')
+  const composerGlass = /\[data-composer-card\]\[data-lg-glass-backed\]\s*\{[^}]*background:\s*transparent !important;/.test(installedCss)
+  const presetLayer = /\.lg-preset-menu-anchor\s*\{[^}]*z-index:\s*900;/.test(installedCss)
+  const presetGeometry = /\.lg-preset-menu-trigger\s*\{[^}]*padding:\s*0 0\.5rem !important;[^}]*border-width:\s*0 !important;/.test(installedCss)
+    && /\.lg-preset-trigger-content\s*\{[^}]*gap:\s*0\.25rem;/.test(installedCss)
+    && /\.lg-preset-trigger-content > svg:last-child\s*\{[^}]*inline-size:\s*0\.875rem !important;/.test(installedCss)
+  console.log('settings stays a solid CSS card without page-snapshot backplates', solidSettings)
+  console.log('composer keeps the official liquid glass backing', composerGlass)
+  console.log('agent preset portal stays below modals and fits its trigger', presetLayer, presetGeometry)
+  if (!solidSettings) errors.push(new Error('Settings or another large surface still uses a page-snapshot GlassCard'))
+  if (!composerGlass) errors.push(new Error('Composer is missing its official liquid glass backing'))
+  if (!presetLayer || !presetGeometry) errors.push(new Error('Agent preset trigger layer or geometry regressed'))
   updateGlassSettings({ accent: 'custom', customAccent: '#336699' })
   await new Promise((resolve) => setTimeout(resolve, 20))
   console.log(

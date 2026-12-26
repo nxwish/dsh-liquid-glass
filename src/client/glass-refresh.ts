@@ -6,14 +6,9 @@
  */
 function refreshGlassSurfaces(): void {
   if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return
-  // GlassPopup triggers are engine views too (they are not GlassLayer hosts),
-  // so a host-only event does not refresh them. A transient style change on the
-  // root runs the kit's own invalidation of every view (the same path used for
-  // theme changes), including the account/menu/model triggers.
-  const root = document.documentElement
-  root.style.setProperty('--dsh-lg-glass-refresh', String(Math.round(performance.now())))
-  root.style.removeProperty('--dsh-lg-glass-refresh')
-  for (const host of document.querySelectorAll<HTMLElement>('[data-glass-host]')) {
+  // Popup anchors and layers handle the same local invalidation event.
+  // Avoid invalidating the whole document by mutating the root style.
+  for (const host of document.querySelectorAll<HTMLElement>('[data-glass-host], [data-glass-anchor]')) {
     host.dispatchEvent(new Event('glass-measure'))
   }
 }
@@ -25,13 +20,18 @@ function refreshGlassSurfaces(): void {
 export function installModalGlassRefresh(): () => void {
   let wasOpen = document.querySelector('[role="dialog"][aria-modal="true"]') !== null
   let raf = 0
+  let refresh = 0
 
   const check = (): void => {
     raf = 0
     const isOpen = document.querySelector('[role="dialog"][aria-modal="true"]') !== null
-    if (wasOpen && !isOpen) {
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(refreshGlassSurfaces)
+    if (isOpen && refresh) {
+      window.cancelAnimationFrame(refresh)
+      refresh = 0
+    } else if (wasOpen && !isOpen) {
+      refresh = window.requestAnimationFrame(() => {
+        refresh = 0
+        refreshGlassSurfaces()
       })
     }
     wasOpen = isOpen
@@ -45,6 +45,7 @@ export function installModalGlassRefresh(): () => void {
   observer.observe(document.body, { childList: true })
   return () => {
     if (raf !== 0) window.cancelAnimationFrame(raf)
+    if (refresh) window.cancelAnimationFrame(refresh)
     observer.disconnect()
   }
 }

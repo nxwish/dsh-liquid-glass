@@ -18,8 +18,21 @@ import {
   GlassMenuRadioItem,
   GlassMenuTrigger,
 } from '../../vendor/liquid-glass/glass-menu'
-import { ChevronDownIcon } from './icons'
+import * as UI from '@deepseek-ai/dsh-client-ui-primitives/client'
+
 import { useGlassSettings } from './settings'
+
+const shields = new Map([
+  ['read-only', [UI.PermissionIconReadOnlyMedium, UI.PermissionIconReadOnlyRegular]],
+  ['workspace-write', [UI.PermissionIconWorkspaceWriteMedium, UI.PermissionIconWorkspaceWriteRegular]],
+  ['danger-full-access', [UI.PermissionIconFullAccessMedium, UI.PermissionIconFullAccessRegular]],
+  ['auto', [UI.PermissionIconAutoReviewMedium, UI.PermissionIconAutoReviewRegular]],
+])
+
+function Shield({ value, trigger = false }: { value: string; trigger?: boolean }) {
+  const Icon = shields.get(value)?.[trigger ? 0 : 1]
+  return Icon ? <span className="lg-native-shield" aria-hidden><Icon /></span> : null
+}
 
 export type PermissionOption = { value: string; name: string; description?: string }
 export type PermissionCatalog = { options: readonly PermissionOption[] }
@@ -120,8 +133,9 @@ export function PermissionMenu({ sessionId, remote, useProjection, locked = fals
           disabled={locked || pending}
           aria-label={`访问模式，当前：${currentLabel}`}
         >
+          <Shield value={currentValue} trigger />
           <span className="lg-permission-trigger-label">{currentLabel}</span>
-          <ChevronDownIcon />
+          <UI.IconChevronDownOutlineRegular className="lg-native-chevron" />
         </GlassMenuTrigger>
         <GlassMenuContent className="lg-permission-menu" align="end" sideOffset={10}>
           {error !== null && <div className="lg-model-error" role="alert">{error}</div>}
@@ -134,9 +148,11 @@ export function PermissionMenu({ sessionId, remote, useProjection, locked = fals
                 {catalog.options.map(option => (
                   <GlassMenuRadioItem
                     key={option.value}
+                    indicator={<UI.IconCheckOutlineRegular size={16} />}
                     value={option.value}
                     disabled={pending}
                   >
+                    <Shield value={option.value} />
                     <span className="lg-permission-option">
                       <span>{labelOf(option)}</span>
                       {option.description !== undefined && (

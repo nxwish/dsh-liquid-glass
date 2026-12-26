@@ -41,7 +41,7 @@ const result = await build({
   target: 'chrome120',
   jsx: 'automatic',
   loader: { '.css': 'text' },
-  external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'],
+  external: ['@deepseek-ai/dsh-client-ui-primitives/client', 'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'],
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 })

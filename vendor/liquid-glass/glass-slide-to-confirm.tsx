@@ -36,6 +36,7 @@
 // end, back to the start), not every pixel of the way; how far along the thumb is on this frame, in
 // per cent, is on the root as `data-glass-value` (`pullPage` of glass-sweep reads it).
 
+import { outputOptions } from './present'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { Slider, SliderThumb } from '@ui-sdk/react/slider'
@@ -289,7 +290,7 @@ export function GlassSlideToConfirm({
   useEffect(() => {
     const root = rootRef.current
     const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
+    const ctx = canvas?.getContext('2d', outputOptions)
     if (!root || !canvas || !ctx) return
     const part = (name: string) => root.querySelector<HTMLElement>(`[data-glass-slide="${name}"]`)
     const track = part('track')
