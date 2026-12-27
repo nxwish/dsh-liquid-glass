@@ -550,6 +550,26 @@
   flex: none;
 }
 
+/* Official GlassTabs over the plugin page's header tabs. The native tablist
+   keeps its box and scrolling geometry; only the glass control is visible. */
+.lg-plugin-tabs {
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+}
+
+.lg-plugin-tabs-control {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.lg-plugin-tabs-control > [role='radio'] {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: 0.5rem;
+}
+
 /* The plugin page's Add control: two separate glass pills and the official
    GlassPopover for its secondary choices (the slot's create-plugin row). */
 .lg-add-plugin-skins {

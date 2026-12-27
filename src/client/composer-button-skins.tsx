@@ -37,6 +37,18 @@ export function ComposerButtonSkins({ surface, tint }: {
     let raf = 0
     const targets = resizeTargets(() => schedule())
 
+    // Other plugins render inside `display: contents` slot wrappers. Those
+    // wrappers have no box to anchor an absolute child, so the skin belongs
+    // to the nearest real ancestor instead (the toolbar row).
+    const portalHost = (button: HTMLButtonElement): HTMLElement | null => {
+      let parent = button.parentElement
+      while (parent !== null && parent !== document.body) {
+        if (window.getComputedStyle(parent).display !== 'contents') return parent
+        parent = parent.parentElement
+      }
+      return parent
+    }
+
     const findButtons = (): HTMLButtonElement[] => Array.from(
       document.querySelectorAll<HTMLButtonElement>(
         '[data-composer-card] button, [class*="_pageHead"] button, [class*="_pageHead"] [role="button"], [class*="_emptyAction"]',
@@ -48,6 +60,8 @@ export function ComposerButtonSkins({ surface, tint }: {
       if (button.matches('[data-model-menu]')) return false
       if (button.closest('[data-composer-overlay]')) return false
       if (button.closest('[class*="_addGroup"]')) return false
+      // Tabs have their own segmented glass skin.
+      if (button.closest('[role="tablist"], [data-plugin-header-part="tabs"]')) return false
       const pageHeadButton = button.closest('[class*="_pageHead"], [class*="_emptyAction"]') !== null
       if (!pageHeadButton && button.closest('[class*="_tools"], [class*="_trailing"]') === null) return false
       const rect = button.getBoundingClientRect()
@@ -85,7 +99,8 @@ export function ComposerButtonSkins({ surface, tint }: {
           idsRef.current.set(button, id)
         }
         const rect = button.getBoundingClientRect()
-        const parent = button.parentElement ?? document.body
+        const parent = portalHost(button)
+        if (parent === null) return null
         if (!positionedRef.current.has(parent) && parent !== document.body) {
           const previousPosition = parent.style.position
           if (window.getComputedStyle(parent).position === 'static') {
@@ -99,8 +114,8 @@ export function ComposerButtonSkins({ surface, tint }: {
           source: button,
           parent,
           rect: {
-            left: rect.left - parentRect.left,
-            top: rect.top - parentRect.top,
+            left: rect.left - parentRect.left - parent.clientLeft,
+            top: rect.top - parentRect.top - parent.clientTop,
             width: Math.round(rect.width),
             height: Math.round(rect.height),
           },
@@ -113,7 +128,7 @@ export function ComposerButtonSkins({ surface, tint }: {
             : button.getAttribute('aria-expanded') === 'false' ? false : undefined,
           primary: button.className.includes('_primary'),
         }
-      })
+      }).filter((skin): skin is NonNullable<typeof skin> => skin !== null)
 
       const signature = next.map(item => [
         item.id,

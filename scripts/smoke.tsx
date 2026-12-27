@@ -63,6 +63,7 @@ async function main() {
 const { StudioHost, StudioButton, NewSessionButton, StudioSettingsSection } = await import('../src/client/studio')
 const { SlashMenu } = await import('../src/client/slash-menu')
 const { ComposerButtonSkins } = await import('../src/client/composer-button-skins')
+const { PluginPageTabsGlass } = await import('../src/client/plugin-page-tabs-glass')
 const { WorkspaceViewGlass } = await import('../src/client/workspace-view-glass')
 const { ComposerGlassCard } = await import('../src/client/composer-glass-card')
 const { ModelMenu } = await import('../src/client/model-menu')
@@ -207,6 +208,10 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   sourceCard.setAttribute('data-composer-card', '')
   const sourceTools = dom.window.document.createElement('div')
   sourceTools.className = 'smoke_tools'
+  sourceTools.getBoundingClientRect = () => ({
+    left: 50, top: 150, right: 350, bottom: 190, width: 300, height: 40, x: 50, y: 150,
+    toJSON: () => ({}),
+  }) as DOMRect
   const sourceButton = dom.window.document.createElement('button')
   sourceButton.innerHTML = '<span>+</span>'
   sourceTools.appendChild(sourceButton)
@@ -234,6 +239,37 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   console.log('composer skin applied', skinButton !== null, sourceButton.style.opacity, sourceButton.style.pointerEvents)
   skinButton?.click()
   console.log('composer skin forwards click', sourceClicks)
+
+  // Another plugin's toolbar button is rendered inside display:contents slot
+  // wrappers. Its glass skin must anchor to the real toolbar row instead.
+  const pluginSlot = document.createElement('div')
+  pluginSlot.setAttribute('data-slot-item', '')
+  pluginSlot.style.display = 'contents'
+  const pluginButton = document.createElement('button')
+  pluginButton.setAttribute('aria-label', '第三方插件动作')
+  pluginButton.innerHTML = '<span>plugin</span>'
+  let pluginClicks = 0
+  pluginButton.addEventListener('click', () => { pluginClicks++ })
+  pluginButton.getBoundingClientRect = () => ({
+    left: 170, top: 160, right: 196, bottom: 186, width: 26, height: 26, x: 170, y: 160,
+    toJSON: () => ({}),
+  }) as DOMRect
+  pluginSlot.appendChild(pluginButton)
+  sourceTools.appendChild(pluginSlot)
+  window.dispatchEvent(new Event('resize'))
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const pluginSkin = document.querySelector<HTMLButtonElement>('.lg-glass-skin-slot button[aria-label="第三方插件动作"]')
+  const pluginSkinSlot = pluginSkin?.closest<HTMLElement>('.lg-glass-skin-slot') ?? null
+  const pluginSkinOk = pluginSkin !== null
+    && pluginSkinSlot?.parentElement === sourceTools
+    && pluginSlot.querySelector('.lg-glass-skin-slot') === null
+    && pluginSlot.style.position === ''
+    && pluginSkinSlot.style.left === '120px'
+    && pluginSkinSlot.style.top === '10px'
+  console.log('composer skin follows plugin toolbar buttons', pluginSkinOk, pluginSkinSlot?.style.left, pluginSkinSlot?.style.top)
+  pluginSkin?.click()
+  if (!pluginSkinOk || pluginClicks !== 1) errors.push(new Error('plugin toolbar button skin lost its containing block'))
+  subscriptions = 0
   sourceCard.remove()
 
   const glassComposer = document.createElement('div')
@@ -281,6 +317,82 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   triggerRoot.render(null)
   await new Promise((resolve) => setTimeout(resolve, 50))
   glassComposer.remove()
+
+  // The plugin page keeps its native tablist for state and header geometry;
+  // one official GlassTabs control replaces the old per-tab GlassButtons.
+  const tabsHost = document.createElement('div')
+  tabsHost.setAttribute('data-plugin-header-part', 'tabs')
+  tabsHost.className = 'smoke_pageTabs'
+  tabsHost.getBoundingClientRect = () => ({
+    left: 280, top: 96, right: 1240, bottom: 154, width: 960, height: 58, x: 280, y: 96,
+    toJSON: () => ({}),
+  }) as DOMRect
+  const tabList = document.createElement('div')
+  tabList.setAttribute('role', 'tablist')
+  tabList.setAttribute('aria-label', '插件视图')
+  tabList.getBoundingClientRect = () => ({
+    left: 300, top: 120, right: 540, bottom: 154, width: 240, height: 34, x: 300, y: 120,
+    toJSON: () => ({}),
+  }) as DOMRect
+  const nativeTabButtons: HTMLButtonElement[] = []
+  for (const [index, [id, label]] of [['smoke-tab-installed', '已安装'], ['smoke-tab-market', '插件市场'], ['smoke-tab-connectors', '连接器']].entries()) {
+    const button = document.createElement('button')
+    button.setAttribute('role', 'tab')
+    button.setAttribute('aria-selected', String(index === 0))
+    button.id = id
+    button.textContent = label
+    nativeTabButtons.push(button)
+    tabList.appendChild(button)
+  }
+  const tabClicks: string[] = []
+  tabList.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null
+    const picked = target?.closest<HTMLButtonElement>('[role="tab"]') ?? null
+    if (picked === null || !tabList.contains(picked)) return
+    tabClicks.push(picked.id)
+    for (const tab of nativeTabButtons) tab.setAttribute('aria-selected', String(tab === picked))
+  })
+  tabsHost.appendChild(tabList)
+  document.body.appendChild(tabsHost)
+  triggerRoot.render(React.createElement(PluginPageTabsGlass, { surface: 'hybrid' }))
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const glassOptions = () => [...tabsHost.querySelectorAll<HTMLElement>('.lg-plugin-tabs-control [role="radio"]')]
+  const glassTabsLayer = tabsHost.querySelector<HTMLElement>('.lg-plugin-tabs')
+  const initialGlassOptions = glassOptions()
+  const glassTabsMounted = tabsHost.querySelector('.lg-plugin-tabs-control') !== null
+    && initialGlassOptions.length === 3
+    && initialGlassOptions[0]?.textContent?.trim() === '已安装'
+    && initialGlassOptions[0]?.getAttribute('aria-checked') === 'true'
+    && tabList.style.visibility === 'hidden'
+    && tabsHost.style.position === 'relative'
+    && glassTabsLayer?.parentElement === tabsHost
+    && glassTabsLayer.style.left === '20px'
+    && glassTabsLayer.style.top === '24px'
+    && glassTabsLayer.style.width === '240px'
+  console.log('plugin page tabs use one official GlassTabs control', glassTabsMounted, initialGlassOptions.map(option => option.textContent?.trim()).join(' / '))
+  if (!glassTabsMounted) errors.push(new Error('plugin page tabs did not mount as official GlassTabs'))
+  initialGlassOptions[1]?.click()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  const glassTabsSwitched = tabClicks.includes('smoke-tab-market')
+    && nativeTabButtons[1]?.getAttribute('aria-selected') === 'true'
+    && glassOptions()[1]?.getAttribute('aria-checked') === 'true'
+  console.log('glass tab pick drives the native tab state', glassTabsSwitched, tabClicks.join(','))
+  if (!glassTabsSwitched) errors.push(new Error('GlassTabs pick did not reach native plugin tab state'))
+  nativeTabButtons[2]?.click()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  const glassTabsFollowed = nativeTabButtons[2]?.getAttribute('aria-selected') === 'true'
+    && glassOptions()[2]?.getAttribute('aria-checked') === 'true'
+  console.log('glass tab selection follows native changes', glassTabsFollowed)
+  if (!glassTabsFollowed) errors.push(new Error('GlassTabs did not mirror native plugin tab selection'))
+  triggerRoot.render(null)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const glassTabsReleased = tabsHost.querySelector('.lg-plugin-tabs') === null
+    && tabList.style.visibility === ''
+    && tabList.style.getPropertyValue('pointer-events') === ''
+    && tabsHost.style.position === ''
+  console.log('plugin tabs layer releases native tabs on unmount', glassTabsReleased)
+  if (!glassTabsReleased) errors.push(new Error('plugin tabs layer left native tabs hidden'))
+  tabsHost.remove()
 
   triggerRoot.render(React.createElement(WorkspaceViewGlass, {
     settings: { surface: 'liquid', tint: 55, blur: 10, accent: 'aurora', customAccent: '#0064ff' },

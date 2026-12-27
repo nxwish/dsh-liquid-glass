@@ -67,6 +67,8 @@ DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
   `GlassSelect`（保留 Harness 的设置 id 和写回逻辑）。
 - 插件管理页等 Harness 页面中的开关同样由同一套官方 `Switch` 皮肤覆盖。
 - 插件管理页和自动化任务页的页面头部操作按钮改用官方 `GlassButton` 皮肤，原按钮仍负责实际动作。
+- 插件管理页的页头标签改用官方 `GlassTabs` 分段玻璃控件；原生标签页保留状态和页头滚动几何，玻璃控件覆盖在它的位置上，不再把每个标签拆成独立的 `GlassButton`。
+- 输入工具栏里由其他插件注入的按钮同样套用官方 `GlassButton` 皮肤；定位时跳过 `display: contents` 的插槽包装，落到工具栏里按钮的真实位置，不再把副本留在页面底部。
 - 插件页右上角的“添加插件”拆成两个独立玻璃按钮；下拉由官方 `GlassPopover` 呈现，“让 Agent
   创建插件”行仍由 `plugins.add.actions` slot 自己渲染，安装入口仍调用原安装流程。
 - 左下角账号入口与账号菜单替换为官方 `GlassMenuTrigger` + `GlassMenu`；设置、意见反馈、退出登录

@@ -102,6 +102,7 @@ import { SettingsSelectSkins } from './settings-select-skins'
 import { AccountMenuSkins } from './account-menu-skins'
 import { AgentPresetMenuSkins } from './agent-preset-menu-skins'
 import { PluginAddMenuGlass } from './plugin-add-menu-glass'
+import { PluginPageTabsGlass } from './plugin-page-tabs-glass'
 import { installModalGlassRefresh } from './glass-refresh'
 
 export type StudioTab = 'surface' | 'theme' | 'about'
@@ -668,6 +669,7 @@ export function StudioHost({ t, useTheme, setThemePreference }: StudioHostProps)
         surface={settings.surface}
         tint={settings.tint / 100}
       />
+      <PluginPageTabsGlass surface={settings.surface} />
       <WorkspaceViewGlass settings={settings} />
       <ComposerGlassCard
         surface={settings.surface}
