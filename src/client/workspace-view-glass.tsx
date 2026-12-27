@@ -28,6 +28,7 @@ export function WorkspaceViewGlass({ settings }: { settings: GlassSettings }) {
     <GlassCard
       aria-hidden="true"
       data-glass-fit=""
+      dropShadow={false}
       className="lg-workspace-view-glass"
       surface={settings.surface}
       tint={settings.tint / 100}

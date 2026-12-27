@@ -64,7 +64,7 @@ import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties
 import { drawAround, drawDom } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
-import { DEFAULT_SURFACE, FROSTED, faceOf, frameOf, useGlassSurface, type GlassSurface } from './glass-surface'
+import { DEFAULT_SURFACE, FROSTED, faceOf, frameOf, useGlassSurface, usePanelGlass, type PanelGlass, type GlassSurface } from './glass-surface'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -343,7 +343,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let tint: Rgb = [1, 1, 1]
   /** How much of the tint covers the control: Button's, or all of it on a control painted in its own colour. */
   let cover = TINT
-  /** What the control is made of. (The surface that opens is frosted on every one of them: CARD.) */
+  // Keep the official panel defaults outside a configured provider.
+  let omitText = false
+  let panelBlur = CARD.blur
+  let panelTint: number | undefined
+  const panelCover = () => cover === 1 ? cardCover : panelTint ?? cardCover
   let kind: GlassSurface = 'liquid'
   /** And how much covers the surface: the card's, or nearly all of it under a painted control, so the list keeps its colour. */
   let cardCover = CARD.tint
@@ -547,8 +551,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
 
   /** The surface's glass, whichever way it comes out: Card's tint, frost, colour and bend. (Its edge is the frame of a Card, `frame` in lensFor.) */
   const surfaceGlass = () => ({
-    frost: cardCover,
-    blur: CARD.blur,
+    frost: panelCover(),
+    blur: panelBlur,
     bendCurve: CARD.bendCurve,
     bendDepth: CARD.bendDepth,
     color: cardTint,
@@ -878,7 +882,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const face = kind !== 'liquid' && cover < 1 && card < 1 ? faceOf(kind, s.a.width, s.a.height, !lightTone) : undefined
     if (face) {
       face.share = Math.min(1 - card, 0.9999)
-      face.frost = FROSTED.frost
+      face.frost = panelTint === undefined ? FROSTED.frost : panelBlur
       // It fades out over what comes out of the control, far enough that no line shows between the
       // two; by the time the surface lets go the face ends at the control again.
       face.spread = lerp(FACE_SPREAD, 3, smooth(0.55, 0.95, s.t))
@@ -979,6 +983,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
             drawDom(page.ctx, document.body, {
               origin: { left: box.L, top: box.T },
               region,
+              omitText,
               skip: (el) => el === host || el === content || el.hasAttribute('data-glass-skip'),
               onStale: () => {
                 page.stale = true
@@ -1002,8 +1007,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         dispersion: lerp(0.12, 0, card),
         blurCenter: 0.35,
         blurEdge: 2.2,
-        frost: lerp(cover, cardCover, card),
-        blur: CARD.blur * card,
+        frost: lerp(cover, panelCover(), card),
+        blur: panelBlur * card,
         blurMix: CARD.frostMix,
       },
       screenX: s.body.cx,
@@ -1016,6 +1021,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     height,
     paint: (around, reach) => {
       drawAround(around, document.body, { left: box.L, top: box.T, width: box.W, height: box.H }, reach, {
+        omitText,
         skip: (el) => el === host || el === content || el.hasAttribute('data-glass-skip'),
         onStale: dirty,
       })
@@ -1679,8 +1685,14 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   }
 
   /** What the control is made of: a change is drawn at once. */
-  const setSurface = (next: GlassSurface) => {
-    if (kind === next) return
+  const setSurface = (next: GlassSurface, panel: PanelGlass | null) => {
+    const blur = panel?.blur ?? CARD.blur
+    if (kind === next && panelBlur === blur && panelTint === panel?.tint) return
+    const hide = panel?.surface === 'liquid' && blur < 3
+    if (hide !== omitText && panelPage) panelPage.stale = true
+    omitText = hide
+    panelBlur = blur
+    panelTint = panel?.tint
     kind = next
     dirty()
   }
@@ -1736,12 +1748,14 @@ const canvasStyle = { position: 'absolute', zIndex: -1, maxWidth: 'none', pointe
 /** The surface's share of the glass: the first child of the popup's content. */
 export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const panel = usePanelGlass()
   const holdRef = useRef<HTMLSpanElement>(null)
   const shadowRef = useRef<HTMLSpanElement>(null)
   useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph])
   return (
     <>
-      <canvas ref={canvasRef} aria-hidden style={canvasStyle} />
+      <canvas ref={canvasRef} aria-hidden style={canvasStyle}
+        data-panel-surface={panel?.surface} data-panel-blur={panel?.blur} />
       <span ref={holdRef} aria-hidden data-glass-hold="" />
       <span ref={shadowRef} aria-hidden data-glass-card-shadow="" />
     </>
@@ -1790,6 +1804,6 @@ export function useGlassPopup({ matchWidth = false, opening = 'stretch', from = 
   const popup = useMemo(() => createMorph(matchWidth, opening, from), [matchWidth, opening, from])
   // (Read on every frame: a change takes effect at once, with nothing made again.)
   popup.setTempo(tempo)
-  popup.setSurface(useGlassSurface(surface, DEFAULT_SURFACE))
+  popup.setSurface(useGlassSurface(surface, DEFAULT_SURFACE), usePanelGlass())
   return popup
 }

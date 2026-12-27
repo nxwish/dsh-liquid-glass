@@ -19,6 +19,9 @@ export function ComposerGlassCard({ surface, tint, blur }: {
   tint: number
   blur: number
 }) {
+  // Card's clear face has a perimeter lens. Use the liquid face when the
+  // user explicitly dials in diffusion, since clear ignores the blur prop.
+  const face = surface === 'liquid' && blur === 0 ? 'clear' : surface
   const [glass, setGlass] = useState<HTMLElement[]>([])
   const claimedRef = useRef(new Map<HTMLElement, string | null>())
 
@@ -82,12 +85,14 @@ export function ComposerGlassCard({ surface, tint, blur }: {
       {glass.map((card, index) => createPortal((
         <GlassCard
           aria-hidden="true"
-          data-glass-fit=""
+          data-glass-fit={face === 'clear' ? undefined : ''}
+          dropShadow={false}
+          perimeter={face === 'hybrid'}
           className="lg-composer-glass"
-          surface={surface}
-          tintAmount="default"
-          tint={tint}
-          blur={blur}
+          surface={face}
+          data-composer-surface={face}
+          darkSurface={surface === 'hybrid' ? 'hybrid' : undefined}
+          {...(face === 'clear' ? {} : { tint, blur })}
           style={{
             position: 'absolute',
             inset: 0,

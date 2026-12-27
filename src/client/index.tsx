@@ -12,6 +12,7 @@ import {
   type NewSessionSlotProps,
   type StudioSlotProps,
 } from './studio'
+import { LiveGlass } from './live-glass'
 import studioCss from './studio.css'
 import surfacesCss from './surfaces.css'
 
@@ -172,7 +173,7 @@ export function apply(ctx: ClientContext): void {
         }
       },
     }, (props: unknown) => (
-      <SlashMenu {...(props as SlashMenuProps)} t={slashT} />
+      <LiveGlass><SlashMenu {...(props as SlashMenuProps)} t={slashT} /></LiveGlass>
     )))
   })
 
@@ -188,7 +189,7 @@ export function apply(ctx: ClientContext): void {
         remote: permission,
       }),
     }, (props: unknown) => (
-      <PermissionMenu {...(props as PermissionMenuProps)} />
+      <LiveGlass><PermissionMenu {...(props as PermissionMenuProps)} /></LiveGlass>
     )))
   })
 
@@ -205,7 +206,7 @@ export function apply(ctx: ClientContext): void {
         sessionId: String(sessionId),
       }),
     }, (props: unknown) => (
-      <ModelMenu {...(props as { directory: ModelDirectoryFace })} setTeamMode={setTeamMode} />
+      <LiveGlass><ModelMenu {...(props as { directory: ModelDirectoryFace })} setTeamMode={setTeamMode} /></LiveGlass>
     )))
   })
 }

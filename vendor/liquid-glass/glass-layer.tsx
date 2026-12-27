@@ -70,7 +70,7 @@ import {
 } from './engine'
 
 import { createAdapting, readLevels } from './glass-adapt'
-import { FROSTED, faceOf, frameOf, labelsOn, useGlassSurface, type GlassLook, type GlassSurface } from './glass-surface'
+import { FROSTED, faceOf, frameOf, labelsOn, useGlassSurface, usePanelGlass, type GlassLook, type GlassSurface } from './glass-surface'
 
 export type GlassMaterial = 'clear' | 'tinted'
 export type GlassDroplet = 'none' | 'apart' | 'merged'
@@ -194,6 +194,8 @@ export type GlassLayerProps = {
   slack?: number | { x?: number; y?: number; fixedWidth?: boolean }
   /** Clear glass: CSS selector of elements left out of what it bends (glass that moves alongside it). */
   except?: string
+  /** Let a wide embedded card pick up light from its whole perimeter. */
+  perimeter?: boolean
   /** Listen for hover/press on this ancestor instead of the host (e.g. a whole card link). */
   trigger?: string
   /** Turn the glass off and keep the host's CSS look. */
@@ -556,6 +558,7 @@ export function GlassLayer({
   live = false,
   slack = 0,
   except,
+  perimeter = false,
   trigger,
   disabled = false,
   swell = true,
@@ -581,9 +584,10 @@ export function GlassLayer({
   const adaptive = !!looked?.adaptive
   const squircle = !!looked
   const tint = ownTint ?? 0.6
-  const blur = ownBlur ?? 0
+  const panel = usePanelGlass()
+  const blur = ownBlur ?? (material === 'clear' ? panel?.blur : undefined) ?? 0
   // Over text the glass covers more, unless its owner says how much (see OVER_TEXT).
-  const covers = !surfaced && ownTint === undefined && ownBlur === undefined && optics?.dark?.tint === undefined
+  const covers = !panel && !surfaced && ownTint === undefined && ownBlur === undefined && optics?.dark?.tint === undefined
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // The droplet mode changes without rebuilding the glass, so the change itself animates.
   const dropletRef = useRef(droplet)
@@ -593,10 +597,12 @@ export function GlassLayer({
   const roomY = Math.max(0, typeof slack === 'number' ? slack : (slack.y ?? 0))
   const fixedWidth = typeof slack === 'object' && !!slack.fixedWidth
   // Tint, frost and optics are read on every frame: changing them redraws, never rebuilds.
-  const tuneRef = useRef({ tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle })
-  tuneRef.current = { tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle }
+  const omitText = around !== 'clear' && panel?.surface === 'liquid' && panel.blur < 3
+  const syncFace = !!panel
+  const tuneRef = useRef({ omitText, syncFace, tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle })
+  tuneRef.current = { omitText, syncFace, tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle }
   const pokeRef = useRef<(() => void) | null>(null)
-  useEffect(() => pokeRef.current?.(), [droplet, tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle])
+  useEffect(() => pokeRef.current?.(), [droplet, omitText, syncFace, tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle])
   // A pulse plays when the value changes, never for the one the glass was mounted with.
   const pulseRef = useRef<(() => void) | null>(null)
   const pulseHoldRef = useRef(pulseHold)
@@ -1037,6 +1043,17 @@ export function GlassLayer({
         // A frosted face: its frost gathers, and its shadow reaches, this far past the glass.
         const kind = darkGlass ? tuneRef.current.surfacedDark : tuneRef.current.surfaced
         const face = kind && kind !== 'liquid' ? faceOf(kind, w, sh, darkGlass, tuneRef.current.floating, tuneRef.current.amount) : undefined
+        if (face && kind !== 'clear' && tuneRef.current.syncFace) face.frost = tuneRef.current.blur
+        if (face && perimeter && kind === 'hybrid') {
+          // Hybrid normally hands dark lighting to the button shader. Keep
+          // the Card lens and its colour pickup around all four edges here.
+          delete face.kitLight
+          face.follow = 0.44
+          face.shine = darkGlass ? 0.24 : 0.19
+          face.sheen = darkGlass ? 0.11 : 0.09
+          face.bezel = Math.min(24, Math.min(w, sh) * 0.24)
+          face.pull = 0.92
+        }
         if (face && tuneRef.current.squircle) {
           face.squircle = true
           face.tint = dyed
@@ -1168,7 +1185,10 @@ export function GlassLayer({
               const r = host.getBoundingClientRect()
               const box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX + spare, height: h + padTop + padBottom }
               drawAround(around, (backdrop ? host.closest(backdrop) : null) ?? document.body, box, reach, {
-                skip: (el) => el === host || el.hasAttribute('data-glass-skip') || (!!except && el.matches(except)),
+                // Only the rim samples the surrounding colours. The body
+                // still excludes UI text, badges and icon silhouettes.
+                omitText: !perimeter && tuneRef.current.omitText,
+                skip: (el) => el === host || el.hasAttribute('data-glass-skip') || (!perimeter && !!except && el.matches(except)),
                 onStale: dirty,
               })
             },
@@ -1282,6 +1302,9 @@ export function GlassLayer({
                       region: reach,
                       // (What is pinned to the viewport is pictured where the glass itself is, not in the room around it.)
                       pinnedIn: region,
+                      omitText: tuneRef.current.omitText,
+                      // The editor keeps its native ink, independent of the lens's adaptive tone.
+                      textOpacity: tuneRef.current.syncFace && tuneRef.current.surfaced === 'clear' ? 0.12 : 1,
                       skip: (el) => el === host || el.hasAttribute('data-glass-skip') || !!view.near?.includes(el) || (!!except && el.matches(except)),
                       onStale: () => {
                         page.stale = true
@@ -1367,7 +1390,14 @@ export function GlassLayer({
       view.dirty = true
       engine.wake()
     }
-    pokeRef.current = dirty
+    let lastOmitText = tuneRef.current.omitText
+    pokeRef.current = () => {
+      if (lastOmitText !== tuneRef.current.omitText) {
+        page.stale = true
+        lastOmitText = tuneRef.current.omitText
+      }
+      dirty()
+    }
     // The nod: a hover's swell alone, for PULSE seconds. A droplet melting in swells once it is
     // in: pushed while it is still out, its end would stick out past the body's.
     nodRef.current = () => {
@@ -1497,7 +1527,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, flash, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, perimeter, trigger, disabled, swell, flash, pull])
 
   return (
     <>

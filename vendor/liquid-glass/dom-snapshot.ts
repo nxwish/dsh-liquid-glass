@@ -717,6 +717,9 @@ export type DomSnapshotOptions = {
   pinnedIn?: { left: number; top: number; right: number; bottom: number }
   /** Return true to leave an element and everything inside it out. */
   skip?: (element: Element) => boolean
+  /** Keep the background artwork without duplicating readable glyphs in a clear lens. */
+  omitText?: boolean
+  textOpacity?: number
   /** Called when an image or an SVG that was not ready has loaded: draw again. */
   onStale?: () => void
   /** Any string that changes when icon colours may have changed, such as the theme name. */
@@ -830,6 +833,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       for (const node of element.childNodes) {
         if (summary !== undefined && node !== summary) continue
         if (!(node instanceof Element)) {
+          if (options.omitText && node.nodeType === Node.TEXT_NODE) continue
           children.push({ node, childStyle: null, layer: 1, z: 0 })
           continue
         }
@@ -853,7 +857,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       for (const { node, childStyle, rect } of children) {
         if (childStyle) walk(node as Element, opacity, false, childStyle, rect)
         else if (node.nodeType === Node.TEXT_NODE) {
-          ctx.globalAlpha = opacity
+          ctx.globalAlpha = opacity * (options.textOpacity ?? 1)
           const lines = drawText(ctx, node as Text, style, originX, originY, lang, intersects, range)
           const area = found?.within
           if (area && !found.text && lines && isVisibleColor(style.color)) found.text = lines.some((l) => Math.min(l.right, area.right) - Math.max(l.left, area.left) > TEXT_IN && Math.min(l.bottom, area.bottom) - Math.max(l.top, area.top) > TEXT_IN)
@@ -1055,7 +1059,7 @@ export function drawAround(
   root: Element,
   box: { left: number; top: number; width: number; height: number },
   reach: number,
-  options: Pick<DomSnapshotOptions, 'skip' | 'onStale'>,
+  options: Pick<DomSnapshotOptions, 'skip' | 'onStale' | 'omitText'>,
 ) {
   drawDom(ctx, root, {
     ...options,

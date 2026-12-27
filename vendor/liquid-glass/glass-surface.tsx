@@ -67,6 +67,11 @@ export type GlassLook = {
 /** What a component that takes a `surface` is made of when nobody says. A bare GlassLayer is `liquid` then. */
 export const DEFAULT_SURFACE: GlassSurface = 'hybrid'
 
+// Optional overrides for the expanded pane, independent of trigger geometry.
+export type PanelGlass = { surface: GlassSurface; tint: number; blur: number }
+export const PanelGlassContext = createContext<PanelGlass | null>(null)
+export const usePanelGlass = () => useContext(PanelGlassContext)
+
 const SurfaceContext = createContext<GlassSurface | null>(null)
 
 /** The glass of every component inside it that does not say its own. */

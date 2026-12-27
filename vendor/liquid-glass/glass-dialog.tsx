@@ -40,6 +40,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { Children, createContext, useContext, useMemo, type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 
 import { GlassButton, type GlassButtonProps } from './glass-button'
+import { usePanelGlass } from './glass-surface'
 import { GlassCard, type GlassCardProps } from './glass-card'
 import type { GlassOptics } from './glass-layer'
 
@@ -170,6 +171,7 @@ export function GlassDialogTrigger({ children, asChild = false, className, mater
  * edge), so long content scrolls in an element of its own inside (`min-h-0 overflow-y-auto`).
  */
 export function GlassDialogContent({ children, className = '', dim = DIM, tint = TINT, blur = BLUR, optics, inline = false, onKeyDown, ...rest }: GlassDialogContentProps) {
+  const panel = usePanelGlass()
   const modal = useContext(Modal)
   const parts = useContext(Parts)
   const { Backdrop: DialogBackdrop, Content: DialogContent } = parts
@@ -210,8 +212,8 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
         }}
         render={
           <GlassCard
-            surface="liquid"
-            tint={tint}
+            surface={panel?.surface ?? 'liquid'}
+            tint={panel?.tint ?? tint}
             blur={blur}
             optics={glass}
             className={`group/glass ${place} inset-0 m-auto flex h-fit ${within} ${WIDTH[parts === ALERT ? 'alert' : 'dialog']} ${PANE_LAYOUT} overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}

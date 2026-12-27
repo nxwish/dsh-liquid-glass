@@ -11,7 +11,7 @@ import {
   GlassMenuSubTrigger,
   GlassMenuTrigger,
 } from '../../vendor/liquid-glass/glass-menu'
-import { GlassSurfaceProvider } from '../../vendor/liquid-glass'
+import { LiveGlass } from './live-glass'
 import { useGlassSettings } from './settings'
 
 /** The part of the ContextMenus client service this renderer needs. */
@@ -228,7 +228,7 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
   }
 
   return createPortal((
-    <GlassSurfaceProvider surface={settings.surface}>
+    <LiveGlass>
       <div className="lg-context-anchor" style={{ left: point.x, top: point.y }}>
         <GlassMenu
           controller={controller}
@@ -249,6 +249,6 @@ export function ContextMenuGlass({ contextMenus }: { contextMenus: ContextMenusF
           </GlassMenuContent>
         </GlassMenu>
       </div>
-    </GlassSurfaceProvider>
+    </LiveGlass>
   ), document.body)
 }

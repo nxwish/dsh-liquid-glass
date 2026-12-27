@@ -715,12 +715,23 @@
   min-inline-size: min(11.5rem, calc(100vw - 1.5rem));
 }
 
+/* Keep the replacement inside Harness' own footer so its display, clipping
+   and drawer transitions apply to the account button, including DevTools resize. */
+:has(> button[data-signed-out] + .lg-account-menu-anchor) {
+  position: relative;
+}
+button[data-signed-out]:has(+ .lg-account-menu-anchor) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 .lg-account-menu-anchor {
-  position: fixed;
-  /* Below Harness' modal overlay (z-index 1000). Previously 1005 put this
-     body-level portal on top of Settings and every other native dialog. */
-  z-index: 900;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   pointer-events: auto;
+}
+button[data-signed-out][data-collapsed='true'] + .lg-account-menu-anchor {
+  width: 36px;
 }
 
 .lg-account-menu-trigger {

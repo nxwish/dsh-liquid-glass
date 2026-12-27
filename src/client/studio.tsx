@@ -10,7 +10,6 @@ import {
   GlassButtonGroupItem,
   GlassCard,
   GlassSlideToConfirm,
-  GlassSurfaceProvider,
   GlassTabs,
 } from '../../vendor/liquid-glass'
 import {
@@ -94,6 +93,7 @@ import {
   type GlassSettings,
   type GlassSurfaceKind,
 } from './settings'
+import { LiveGlass } from './live-glass'
 import { ComposerButtonSkins } from './composer-button-skins'
 import { WorkspaceViewGlass } from './workspace-view-glass'
 import { ComposerGlassCard } from './composer-glass-card'
@@ -137,7 +137,7 @@ export function StudioSettingsSection({ t, useTheme, setThemePreference }: Studi
   }
 
   return (
-    <GlassSurfaceProvider surface={settings.surface}>
+    <LiveGlass>
       <div className="lg-settings-page lg-ui">
         <h2 className="lg-settings-page-title">{t('trigger')}</h2>
         <section className="lg-settings-group" aria-label={t('group.appearance')}>
@@ -153,7 +153,7 @@ export function StudioSettingsSection({ t, useTheme, setThemePreference }: Studi
           <div className="lg-settings-card"><SettingsAboutPanel t={t} /></div>
         </section>
       </div>
-    </GlassSurfaceProvider>
+    </LiveGlass>
   )
 }
 
@@ -600,7 +600,7 @@ export function StudioHost({ t, useTheme, setThemePreference }: StudioHostProps)
   }
 
   return (
-    <GlassSurfaceProvider surface={settings.surface}>
+    <LiveGlass>
       <GlassDialog
         open={open}
         onOpenChange={(next: boolean) => { if (next) openGlassStudio(); else closeGlassStudio() }}
@@ -685,7 +685,7 @@ export function StudioHost({ t, useTheme, setThemePreference }: StudioHostProps)
         aria-label={t('toast.region')}
         gather
       />
-    </GlassSurfaceProvider>
+    </LiveGlass>
   )
 }
 
@@ -704,7 +704,7 @@ export function NewSessionButton({ t, wide, children, startSession }: NewSession
   if (wide !== true || startSession === undefined) return <>{children}</>
   return (
     <span className="lg-new-session-wide">
-      <GlassSurfaceProvider surface={settings.surface}>
+      <LiveGlass>
         <GlassButton
           size="md"
           surface={settings.surface}
@@ -719,7 +719,7 @@ export function NewSessionButton({ t, wide, children, startSession }: NewSession
         >
           {t('newSession')}
         </GlassButton>
-      </GlassSurfaceProvider>
+      </LiveGlass>
     </span>
   )
 }
@@ -728,7 +728,7 @@ export function StudioButton({ t, wide = true }: StudioButtonSlotProps) {
   const settings = useGlassSettings()
   return (
     <span className={`lg-studio-trigger ${wide ? 'lg-studio-trigger-wide' : 'lg-studio-trigger-rail'}`}>
-      <GlassSurfaceProvider surface={settings.surface}>
+      <LiveGlass>
         <GlassButton
           size="sm"
           surface={settings.surface}
@@ -743,7 +743,7 @@ export function StudioButton({ t, wide = true }: StudioButtonSlotProps) {
         >
           {wide ? t('trigger') : undefined}
         </GlassButton>
-      </GlassSurfaceProvider>
+      </LiveGlass>
     </span>
   )
 }

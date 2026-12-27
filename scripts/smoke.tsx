@@ -69,7 +69,8 @@ const { ModelMenu } = await import('../src/client/model-menu')
 const { PermissionMenu } = await import('../src/client/permission-menu')
 const { ContextMenuGlass } = await import('../src/client/context-menu-glass')
 const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skins')
-  const { openGlassStudio, getGlassSettings, getGlassStudioOpen } = await import('../src/client/settings')
+  const { LiveGlass } = await import('../src/client/live-glass')
+  const { openGlassStudio, updateGlassSettings, getGlassSettings, getGlassStudioOpen } = await import('../src/client/settings')
 
   const t = ((key: keyof typeof zh, values?: Record<string, string | number>) => {
     let message: string = zh[key] ?? en[key] ?? key
@@ -115,6 +116,8 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   liquid?.click()
   await new Promise((resolve) => setTimeout(resolve, 80))
   console.log('surface after click', getGlassSettings().surface)
+  if (getGlassSettings().surface !== 'liquid' || getGlassSettings().blur !== 0)
+    errors.push(new Error('Liquid inherited a frosted blur'))
 
   const done = [...dom.window.document.querySelectorAll<HTMLButtonElement>('button')]
     .find((element) => element.textContent?.trim() === '完成')
@@ -248,6 +251,16 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   const composerGlassVisible = backing !== null && parseFloat(backing.style.inset) === 0 && !backing.style.height && !backing.style.width
   const composerGlassIsolated = glassComposer.hasAttribute('data-glass-skip')
     && glassComposer.hasAttribute('data-lg-glass-backed')
+  for (const [surface, blur, expected] of [
+    ['hybrid', 10, 'hybrid'], ['liquid', 0, 'clear'], ['liquid', 3, 'liquid'],
+    ['frosted', 16, 'frosted'], ['hybrid', 10, 'hybrid'],
+  ] as const) {
+    triggerRoot.render(React.createElement(ComposerGlassCard, { surface, tint: 0.55, blur }))
+    await new Promise(resolve => setTimeout(resolve, 40))
+    if (!backing?.isConnected || backing.dataset.composerSurface !== expected
+        || backing.hasAttribute('data-glass-fit') === (expected === 'clear'))
+      errors.push(new Error('composer changed host or used the wrong face: ' + expected))
+  }
   const composerModal = document.createElement('div')
   composerModal.setAttribute('role', 'dialog')
   composerModal.setAttribute('aria-modal', 'true')
@@ -292,6 +305,30 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   if (!mounted || !released) errors.push(new Error('workspace view menu glass lifecycle'))
   triggerRoot.render(null)
 
+  const { AccountMenuSkins } = await import('../src/client/account-menu-skins')
+  const footer = document.createElement('div')
+  const account = document.createElement('button')
+  account.setAttribute('data-signed-out', 'false')
+  account.setAttribute('aria-haspopup', 'menu')
+  Object.assign(account, { __reactFiber$fixture: { memoizedProps: {
+    t: (key: string) => key, openSettings() {}, contactUs() {},
+  } } })
+  account.getBoundingClientRect = () => new DOMRect(10, 800, footer.hidden ? 0 : 260, footer.hidden ? 0 : 44)
+  footer.append(account)
+  document.body.append(footer)
+  triggerRoot.render(React.createElement(AccountMenuSkins, { surface: 'liquid' }))
+  for (const hidden of [false, true, false]) {
+    footer.hidden = hidden
+    window.dispatchEvent(new Event('resize'))
+    await new Promise(resolve => setTimeout(resolve, 100))
+    const overlays = document.querySelectorAll('.lg-account-menu-anchor')
+    if (hidden ? overlays.length !== 0 : overlays.length !== 1 || overlays[0]?.parentElement !== footer)
+      errors.push(new Error('account overlay escaped its sidebar or survived collapse'))
+  }
+  triggerRoot.render(null)
+  await new Promise(resolve => setTimeout(resolve, 50))
+  footer.remove()
+
   const modelState = {
     current: { provider: 'provider', model: 'model', reasoningEffort: 'high' },
     status: 'ready' as const,
@@ -319,7 +356,7 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
 
   const permissionState = { currentValue: 'workspace-write' }
   const permissionWrites: string[] = []
-  triggerRoot.render(React.createElement(PermissionMenu, {
+  const permissionMenu = React.createElement(PermissionMenu, {
     sessionId: 'smoke',
     useProjection: (key: string) => key === 'permissions' ? permissionState : undefined,
     remote: {
@@ -339,7 +376,8 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
         return { ok: true as const }
       },
     },
-  }))
+  })
+  triggerRoot.render(React.createElement(LiveGlass, { children: permissionMenu }))
   await new Promise((resolve) => setTimeout(resolve, 120))
   const permissionTrigger = dom.window.document.querySelector<HTMLButtonElement>('.lg-permission-trigger')
   console.log('permission glass menu trigger', permissionTrigger !== null, permissionTrigger?.textContent?.includes('工作区内修改'))
@@ -353,6 +391,14 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   }
   const autoItem = permissionItems.find((element) => element.textContent?.includes('自动审查'))
   console.log('permission glass menu opens', permissionItems.length, autoItem !== undefined)
+  const pane = document.querySelector<HTMLElement>('.lg-permission-menu canvas[data-panel-surface]')
+  for (const [surface, blur] of [['frosted', '16'], ['hybrid', '10'], ['liquid', '0']] as const) {
+    updateGlassSettings({ surface })
+    await new Promise(resolve => setTimeout(resolve, 60))
+    if (!pane?.isConnected || pane.dataset.panelSurface !== surface || pane.dataset.panelBlur !== blur)
+      errors.push(new Error('open permission popup lost its material: ' + surface))
+  }
+  console.log('open popup follows surface', pane?.dataset.panelSurface, pane?.dataset.panelBlur)
   autoItem?.click()
   await new Promise((resolve) => setTimeout(resolve, 300))
   const riskDialog = dom.window.document.querySelector<HTMLElement>('[role="dialog"]')
@@ -584,7 +630,6 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   switchPanel.remove()
 
   const { apply } = await import('../src/client/index')
-  const { updateGlassSettings } = await import('../src/client/settings')
   const disposers: Array<() => void> = []
   const registrations: string[] = []
   apply({
@@ -627,7 +672,7 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   const dockMask = installedCss.match(/\[data-composer-seat\]:has\(\[data-composer-dock\]\)::after\s*\{([^}]+)\}/)?.[1] ?? ''
   const dockProtected = installedCss.includes('anchor-name: --lg-dock')
     && dockMask.includes('position-anchor: --lg-dock') && dockMask.includes('anchor(top,')
-    && dockMask.includes('pointer-events: none') && dockMask.includes('var(--dsw-alias-bg-base) 28px')
+    && dockMask.includes('pointer-events: none') && dockMask.includes('var(--dsw-alias-bg-base) 48px')
   console.log('sticky composer shields stats while scrolling', dockProtected)
   if (!dockProtected) errors.push(new Error('transcript can overlap the composer dock'))
   const composerSeatFlat = /\[data-composer-seat\]\s*\{[^}]*background:\s*none !important;/.test(installedCss)
@@ -649,6 +694,19 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   if (!solidSettings) errors.push(new Error('Settings or another large surface still uses a page-snapshot GlassCard'))
   if (!composerGlass) errors.push(new Error('Composer is missing its official liquid glass backing'))
   if (!presetLayer || !presetGeometry) errors.push(new Error('Agent preset trigger layer or geometry regressed'))
+  updateGlassSettings({ surface: 'liquid', blur: 2 })
+  updateGlassSettings({ surface: 'frosted' })
+  const frost = getGlassSettings().blur
+  updateGlassSettings({ surface: 'hybrid' })
+  const hybrid = getGlassSettings().blur
+  updateGlassSettings({ surface: 'liquid' })
+  const rootStyle = document.documentElement.style
+  console.log('independent surface blur', frost, hybrid, getGlassSettings().blur)
+  if (frost !== 16 || hybrid !== 10 || getGlassSettings().blur !== 2
+      || rootStyle.getPropertyValue('--dsh-lg-blur') !== '2px')
+    errors.push(new Error('surface blur settings out of sync'))
+  if (installedCss.includes('blur(22px)') || !installedCss.includes('overflow-clip-margin: 0;'))
+    errors.push(new Error('fixed menu blur or composer overscan'))
   updateGlassSettings({ accent: 'custom', customAccent: '#336699' })
   await new Promise((resolve) => setTimeout(resolve, 20))
   console.log(

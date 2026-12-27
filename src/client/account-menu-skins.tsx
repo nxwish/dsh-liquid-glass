@@ -33,8 +33,7 @@ type AccountMenuItem = {
 }
 
 type AccountSkin = {
-  left: number
-  top: number
+  anchor: HTMLElement
   width: number
   height: number
   signedIn: boolean
@@ -132,23 +131,29 @@ export function AccountMenuSkins({ surface }: {
 
   useEffect(() => {
     let raf = 0
+    let observed: HTMLButtonElement | null = null
+    const resize = new ResizeObserver(() => schedule())
     const measure = (): void => {
       raf = 0
       const trigger = document.querySelector<HTMLButtonElement>(ACCOUNT_TRIGGER)
-      if (trigger === null) {
+      if (observed !== trigger) {
+        resize.disconnect()
+        observed = trigger
+        if (trigger) resize.observe(trigger)
+      }
+      const anchor = trigger?.parentElement
+      const rect = trigger?.getBoundingClientRect()
+      const owner = trigger && readOwner(trigger)
+      if (!trigger || !anchor || !owner || !rect || !rect.width || !rect.height
+          || trigger.closest('[hidden], [inert]') || getComputedStyle(trigger).visibility === 'hidden') {
         setSkin(null)
         setOpen(false)
         return
       }
-      const owner = readOwner(trigger)
-      if (owner === null) return
-      const rect = trigger.getBoundingClientRect()
-      if (rect.width === 0 || rect.height === 0) return
       const signedIn = trigger.getAttribute('data-signed-out') !== 'true'
       const menuItems = readMenuItems(trigger)
       const next: AccountSkin = {
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
+        anchor,
         width: Math.round(rect.width),
         height: Math.round(rect.height),
         signedIn,
@@ -163,8 +168,7 @@ export function AccountMenuSkins({ surface }: {
         signInLabel: text(owner, 'signIn', '登录'),
       }
       setSkin(previous => previous !== null
-        && previous.left === next.left
-        && previous.top === next.top
+        && previous.anchor === next.anchor
         && previous.width === next.width
         && previous.height === next.height
         && previous.signedIn === next.signedIn
@@ -174,10 +178,6 @@ export function AccountMenuSkins({ surface }: {
         && previous.menuItems === next.menuItems
         ? previous
         : next)
-      if (trigger.style.getPropertyValue('opacity') !== '0' || trigger.style.getPropertyPriority('opacity') !== 'important') {
-        trigger.style.setProperty('opacity', '0', 'important')
-        trigger.style.setProperty('pointer-events', 'none', 'important')
-      }
     }
 
     const schedule = (): void => {
@@ -193,7 +193,7 @@ export function AccountMenuSkins({ surface }: {
       const trigger = target instanceof Element
         ? target.closest<HTMLButtonElement>(ACCOUNT_TRIGGER)
         : target.parentElement?.closest<HTMLButtonElement>(ACCOUNT_TRIGGER) ?? null
-      if (trigger === null) return
+      if (trigger === null || !trigger.parentElement?.querySelector(':scope > .lg-account-menu-anchor')) return
       event.preventDefault()
       event.stopImmediatePropagation()
       setOpen(current => !current)
@@ -202,15 +202,18 @@ export function AccountMenuSkins({ surface }: {
     document.addEventListener('click', onClick, true)
     schedule()
     window.addEventListener('resize', schedule)
+    const layout = new MutationObserver(schedule)
+    layout.observe(document.body, { subtree: true, attributes: true,
+      attributeFilter: ['data-sidebar-collapsed', 'data-sidebar-drawer', 'data-signed-out', 'inert', 'hidden'] })
+    // Fallback for trigger replacement and avatar updates outside the layout lifecycle.
     const poll = window.setInterval(schedule, 800)
     return () => {
       if (raf !== 0) cancelAnimationFrame(raf)
       document.removeEventListener('click', onClick, true)
       window.clearInterval(poll)
       window.removeEventListener('resize', schedule)
-      const trigger = document.querySelector<HTMLButtonElement>(ACCOUNT_TRIGGER)
-      trigger?.style.removeProperty('opacity')
-      trigger?.style.removeProperty('pointer-events')
+      resize.disconnect()
+      layout.disconnect()
     }
   }, [])
 
@@ -318,7 +321,7 @@ export function AccountMenuSkins({ surface }: {
   return createPortal((
     <div
       className="lg-account-menu-anchor"
-      style={{ left: skin.left, top: skin.top, width: skin.width, height: skin.height }}
+      style={{ height: skin.height }}
     >
       <GlassMenu
         open={open}
@@ -397,5 +400,5 @@ export function AccountMenuSkins({ surface }: {
         </GlassDialog>
       )}
     </div>
-  ), document.body)
+  ), skin.anchor)
 }

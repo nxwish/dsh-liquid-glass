@@ -15,6 +15,7 @@ export type GlassSettings = {
   tint: number
   /** Frost in CSS pixels, shared by the official controls in the studio. */
   blur: number
+  blurBySurface?: Partial<Record<GlassSurfaceKind, number>>
 }
 
 export const GLASS_ACCENT_CORES: Record<GlassPresetId, string> = {
@@ -35,10 +36,10 @@ const PRESET_SURFACE: Record<GlassPresetId, GlassSurfaceKind> = {
 
 const PRESET_NUMBERS: Record<GlassPresetId, Pick<GlassSettings, 'tint' | 'blur'>> = {
   aurora: { tint: 55, blur: 10 },
-  ocean: { tint: 48, blur: 8 },
+  ocean: { tint: 48, blur: 0 },
   dusk: { tint: 68, blur: 16 },
   graphite: { tint: 44, blur: 10 },
-  pearl: { tint: 60, blur: 12 },
+  pearl: { tint: 60, blur: 0 },
 }
 
 export const DEFAULT_GLASS_SETTINGS: GlassSettings = {
@@ -69,6 +70,8 @@ export const normalizeHexColor = (value: string): string | null => {
   return candidate.toLowerCase()
 }
 
+const DEFAULT_BLUR = { hybrid: 10, liquid: 0, frosted: 16 } as const
+
 const normalizeSettings = (value: unknown): GlassSettings => {
   if (typeof value !== 'object' || value === null) return DEFAULT_GLASS_SETTINGS
   const raw = value as Record<string, unknown>
@@ -79,17 +82,28 @@ const normalizeSettings = (value: unknown): GlassSettings => {
   const customAccent = typeof raw.customAccent === 'string' && normalizeHexColor(raw.customAccent) !== null
     ? normalizeHexColor(raw.customAccent) as string
     : DEFAULT_GLASS_SETTINGS.customAccent
+  const surface = GLASS_SURFACES.includes(raw.surface as GlassSurfaceKind)
+    ? raw.surface as GlassSurfaceKind : 'hybrid'
+  const saved = raw.blurBySurface as GlassSettings['blurBySurface']
+  const blurBySurface = { ...DEFAULT_BLUR } as Record<GlassSurfaceKind, number>
+  for (const mode of GLASS_SURFACES) {
+    blurBySurface[mode] = clampInteger(saved?.[mode], 0, 20, DEFAULT_BLUR[mode])
+  }
+  // Legacy settings shared a single blur. Don't import the frosted value into Liquid.
+  if (surface !== 'liquid' || saved) {
+    blurBySurface[surface] = clampInteger(raw.blur, 0, 20, blurBySurface[surface])
+  } else {
+    blurBySurface.hybrid = clampInteger(raw.blur, 0, 20, DEFAULT_BLUR.hybrid)
+  }
   return {
-    surface: GLASS_SURFACES.includes(raw.surface as GlassSurfaceKind)
-      ? raw.surface as GlassSurfaceKind
-      : 'hybrid',
+    surface, blurBySurface,
     accent: accent === 'custom'
       && (typeof raw.customAccent !== 'string' || normalizeHexColor(raw.customAccent) === null)
       ? 'aurora'
       : accent,
     customAccent,
     tint: clampInteger(raw.tint, 25, 85, DEFAULT_GLASS_SETTINGS.tint),
-    blur: clampInteger(raw.blur, 0, 20, DEFAULT_GLASS_SETTINGS.blur),
+    blur: blurBySurface[surface],
   }
 }
 
@@ -128,7 +142,11 @@ const publishSettings = (next: GlassSettings): void => {
 }
 
 export const updateGlassSettings = (patch: Partial<GlassSettings>): void => {
-  publishSettings(normalizeSettings({ ...getGlassSettings(), ...patch }))
+  const current = getGlassSettings()
+  const surface = patch.surface ?? current.surface
+  const blurBySurface = { ...DEFAULT_BLUR, ...current.blurBySurface, ...patch.blurBySurface }
+  const blur = patch.blur ?? blurBySurface[surface]
+  publishSettings(normalizeSettings({ ...current, ...patch, blur, blurBySurface }))
 }
 
 export const applyGlassPreset = (id: GlassPresetId): void => {
@@ -205,9 +223,8 @@ const syncDocumentTheme = (): void => {
   const accent = getAccentHex(settings)
   root.style.setProperty('--dsh-lg-accent', accent)
   root.style.setProperty('--dsh-lg-accent-ink', getAccentInk(settings))
-  const blurFactor = settings.surface === 'liquid' ? 0.72 : settings.surface === 'frosted' ? 1.3 : 1
-  root.style.setProperty('--dsh-lg-blur', `${(settings.blur * blurFactor).toFixed(1)}px`)
-  root.style.setProperty('--dsh-lg-tint-mix', `${Math.round(48 + settings.tint * 0.55)}%`)
+  root.style.setProperty('--dsh-lg-blur', `${settings.blur}px`)
+  root.style.setProperty('--dsh-lg-tint-mix', `${settings.surface === 'liquid' ? settings.tint : Math.round(48 + settings.tint * 0.55)}%`)
   root.style.setProperty('--tab-bar-accent', accent)
   root.dataset.dshLgSurface = settings.surface
 }

@@ -94,10 +94,12 @@ body[data-ds-dark-theme] {
   position: absolute;
   position-anchor: --lg-dock;
   inset: auto 0 0;
-  top: calc(anchor(top, calc(100% - 36px)) - 32px);
+  top: calc(anchor(top, calc(100% - 36px)) - 64px);
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--dsw-alias-bg-base) 28px);
+  background: linear-gradient(to bottom, transparent,
+    color-mix(in srgb, var(--dsw-alias-bg-base) 74%, transparent) 24px,
+    var(--dsw-alias-bg-base) 48px);
 }
 
 /* Only the composer keeps an official GlassCard behind it. Its foreground
@@ -106,6 +108,8 @@ body[data-ds-dark-theme] {
 [data-composer-card][data-lg-glass-backed] {
   position: relative;
   z-index: 1;
+  corner-shape: round;
+  --dsw-elevation-stroke-color: transparent;
   background: transparent !important;
   box-shadow: none !important;
 }
@@ -131,11 +135,11 @@ body[data-ds-dark-theme] {
   background: var(--dsw-alias-bg-overlay);
   background: color-mix(
     in srgb,
-    var(--dsw-alias-bg-overlay) 96%,
+    var(--dsw-alias-bg-overlay) var(--lg-panel-cover),
     transparent
   ) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
-  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(var(--dsh-lg-blur, 10px)) saturate(135%) !important;
+  backdrop-filter: blur(var(--dsh-lg-blur, 10px)) saturate(135%) !important;
   box-shadow:
     inset 0 1px 0 var(--dsh-lg-rim-hi),
     inset 0 -1px 0 var(--dsh-lg-rim-lo),
@@ -257,6 +261,7 @@ body[data-ds-dark-theme] {
 
 /* Keep highlights local. No transform or filter on scrolling or draggable roots. */
 body {
+  --lg-panel-cover: max(72%, var(--dsh-lg-tint-mix));
   --lg-pane: var(--dsw-alias-bg-layer-2, #fff);
   --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 38%), transparent 52%, rgb(130 170 240 / 6%));
   --lg-bevel: inset 0 1px var(--dsh-lg-rim-hi), inset 0 -1px var(--dsh-lg-rim-lo),
@@ -330,7 +335,7 @@ body[data-ds-dark-theme] {
   }
 
   :is([data-dockkit-float], [data-quote-popover]) {
-    background-color: color-mix(in srgb, var(--lg-pane) 97%, transparent);
+    background-color: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);
     background-image: var(--lg-sheen);
     box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);
   }
@@ -338,15 +343,85 @@ body[data-ds-dark-theme] {
   /* The stats attribute sits on the inner <dl>, not on the floating dialog.
      Skin the portaled dialog panel itself so the rows stay borderless. */
   body > div[role='dialog'][style*='position-anchor'] {
-    background-color: color-mix(in srgb, var(--lg-pane) 97%, transparent);
+    background-color: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);
     background-image: var(--lg-sheen);
     box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);
   }
 }
 
+/* The input's shader needs sampling room, but its output and its shadow
+   must stop at the physical card edge, including during a resize. */
+[data-composer-card] > .lg-composer-glass {
+  overflow: clip;
+  overflow-clip-margin: 0;
+  border: none !important;
+  clip-path: inset(0 round var(--dsw-radius-panel, 28px));
+}
+[data-composer-card][data-lg-glass-backed]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 4px 14px -7px rgb(15 25 45 / 14%);
+}
+
+/* The conversation background can be a single flat colour. A narrow inner
+   highlight keeps the entire lens visible there without an outer dark band. */
+.lg-composer-glass[data-composer-surface='hybrid']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(80 106 142 / 13%),
+    inset 0 2px 3px rgb(255 255 255 / 74%),
+    inset 0 -2px 5px rgb(105 139 188 / 8%),
+    inset 0 0 12px rgb(90 119 163 / 8%);
+}
+body[data-ds-dark-theme] .lg-composer-glass[data-composer-surface='hybrid']::after {
+  box-shadow:
+    inset 0 0 0 1px rgb(222 235 255 / 19%),
+    inset 0 2px 4px rgb(255 255 255 / 12%),
+    inset 0 -2px 5px rgb(166 194 255 / 9%),
+    inset 0 0 14px rgb(196 218 255 / 8%);
+}
+/* Short side reflections stay inside the clipped lens even on a flat backdrop. */
+.lg-composer-glass[data-composer-surface='hybrid']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 10px 46% at left 43%, rgb(199 222 255 / 21%), transparent),
+    radial-gradient(ellipse 10px 46% at right 57%, rgb(226 238 255 / 20%), transparent);
+}
+/* Match the 32px Card example, leaving all tint and edge light to its shader. */
+[data-composer-card][data-lg-glass-backed]:has(> [data-composer-surface='clear']) {
+  border-radius: 32px;
+}
+[data-composer-card] > .lg-composer-glass[data-composer-surface='clear'] {
+  clip-path: inset(0 round 32px);
+}
+
+html[data-dsh-lg-surface='liquid'] body {
+  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 48%);
+  --lg-panel-cover: max(76%, var(--dsh-lg-tint-mix));
+}
+html[data-dsh-lg-surface='frosted'] body {
+  --lg-panel-cover: max(87%, var(--dsh-lg-tint-mix));
+  --lg-sheen: none;
+}
+html[data-dsh-lg-surface] [data-glass-popup][data-glass-off] {
+  background: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);
+  -webkit-backdrop-filter: blur(var(--dsh-lg-blur, 10px));
+  backdrop-filter: blur(var(--dsh-lg-blur, 10px));
+}
+
 /* The shader renders beyond the frame for refraction. Its transparent
    overscan must not increase the editor's scrollable overflow on caret moves. */
-.lg-composer-glass[data-glass-fit],
 [data-composer-card] button[data-glass-host] {
   overflow: clip;
   overflow-clip-margin: 12px;
