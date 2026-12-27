@@ -54,7 +54,7 @@ DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
   Harness 自己的滚动和折叠逻辑。
 - 模型与推理菜单改为官方 `GlassMenu`，模型/推理等级沿用原有目录与 select；
   “智能体团队协作”作为一个可切换的 GlassMenu 行写回 Harness 的 agent-team 状态。
-- `/` 或 `+` 唤出的输入命令菜单替换为与输入卡片同宽的官方 `GlassCard` 菜单外壳，仍由 Harness 的
+- `/` 或 `+` 唤出的输入命令菜单替换为与输入卡片同宽的官方 `GlassMenu` 命令菜单，仍由 Harness 的
   候选状态机、键盘导航和 pick 流程驱动；鼠标操作与面包屑不抢走编辑器焦点。
 - 命令菜单补上 260ms 的打开过渡（位移、缩放、淡入）；减少动态偏好下关闭。
 - 输入卡片内的添加、权限、模式、发送等按钮改用官方 `GlassButton` 皮肤呈现；
@@ -69,8 +69,8 @@ DeepSeek Harness 的液态玻璃入口与外观控制台。玻璃控件来自
 - 插件管理页和自动化任务页的页面头部操作按钮改用官方 `GlassButton` 皮肤，原按钮仍负责实际动作。
 - 插件管理页的页头标签改用官方 `GlassTabs` 分段玻璃控件；原生标签页保留状态和页头滚动几何，玻璃控件覆盖在它的位置上，不再把每个标签拆成独立的 `GlassButton`。
 - 输入工具栏里由其他插件注入的按钮同样套用官方 `GlassButton` 皮肤；定位时跳过 `display: contents` 的插槽包装，落到工具栏里按钮的真实位置，不再把副本留在页面底部。
-- 插件页右上角的“添加插件”拆成两个独立玻璃按钮；下拉由官方 `GlassPopover` 呈现，“让 Agent
-  创建插件”行仍由 `plugins.add.actions` slot 自己渲染，安装入口仍调用原安装流程。
+- 侧栏视图选项及标准按钮触发的普通列表菜单使用官方 `GlassDropdownMenu`，保留分组、选中状态、原有图标和操作回调。复杂子菜单与自定义内容保留各自的实现。
+- 插件页右上角的“添加插件”拆成两个独立玻璃按钮；下拉由官方 `GlassDropdownMenu` 呈现，扩展操作通过 `GlassDropdownMenuItem` 展示，仍由 `plugins.add.actions` 执行原操作。
 - 左下角账号入口与账号菜单替换为官方 `GlassMenuTrigger` + `GlassMenu`；设置、意见反馈、退出登录
   仍调用 Harness 原动作，菜单图标直接取 Harness 原菜单的默认图标。
 - 账号菜单的“退出登录”确认改用官方 `GlassDialog`：仍先走 Harness 的 `hasRunningAccountTasks` 检查

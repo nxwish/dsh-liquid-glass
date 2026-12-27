@@ -95,7 +95,8 @@ import {
 } from './settings'
 import { LiveGlass } from './live-glass'
 import { ComposerButtonSkins } from './composer-button-skins'
-import { WorkspaceViewGlass } from './workspace-view-glass'
+import { WorkspaceDropdown } from './workspace-dropdown'
+import { ActionDropdowns } from './action-dropdowns'
 import { ComposerGlassCard } from './composer-glass-card'
 import { SettingsSwitchSkins } from './settings-switch-skins'
 import { SettingsSelectSkins } from './settings-select-skins'
@@ -347,7 +348,7 @@ function SurfacePanel({ t, settings, colorScheme }: PanelProps) {
           tempo="quick"
           className="lg-studio-select"
         />
-        <GlassDropdownMenu tempo="quick">
+        <GlassDropdownMenu tempo="quick" surface={settings.surface}>
           <GlassDropdownMenuTrigger className="lg-studio-presets-trigger">
             <PaletteIcon />
             {t('presets')}
@@ -670,7 +671,8 @@ export function StudioHost({ t, useTheme, setThemePreference }: StudioHostProps)
         tint={settings.tint / 100}
       />
       <PluginPageTabsGlass surface={settings.surface} />
-      <WorkspaceViewGlass settings={settings} />
+      <WorkspaceDropdown surface={settings.surface} />
+      <ActionDropdowns settings={settings} />
       <ComposerGlassCard
         surface={settings.surface}
         tint={settings.tint / 100}

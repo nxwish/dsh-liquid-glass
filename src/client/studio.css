@@ -619,6 +619,7 @@
   inline-size: 100%;
   block-size: auto;
   min-block-size: 72px;
+  white-space: normal;
   box-sizing: border-box;
   padding: 6px 12px;
   border: 0;
@@ -632,6 +633,7 @@
   cursor: pointer;
 }
 
+.lg-add-plugin-menu [role='menuitem'][data-highlighted],
 .lg-add-plugin-menu [role='menuitem']:hover:not(:disabled),
 .lg-add-plugin-menu [role='menuitem']:focus-visible:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));
@@ -642,6 +644,9 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.lg-contributed-action { display: contents; }
+.lg-contributed-action > [class*='_itemLabel'] { white-space: normal; min-width: 0; }
 
 .lg-add-plugin-item-icon {
   display: inline-flex;
@@ -1387,3 +1392,53 @@ html[data-windows-titlebar][data-sweep]::view-transition-group(sweep-band),
 html[data-windows-titlebar] [data-sweep-band] {
   mask-image: linear-gradient(transparent var(--lg-caption-height, 0px), black var(--lg-caption-height, 0px));
 }
+
+[class*='_heroWorkspaceRow']:has(> .lg-workspace-anchor) {
+  position: relative;
+  column-gap: 6px;
+}
+[data-lg-workspace-source] { visibility: hidden !important; }
+.lg-workspace-anchor { position: absolute; }
+.lg-workspace-dropdown { width: min(264px, calc(100vw - 24px)); }
+.lg-workspace-anchor .lg-preset-menu-trigger { padding-inline: 6px !important; font-size: 13px !important; }
+.lg-workspace-anchor .lg-preset-trigger-content { gap: 3px; }
+.lg-workspace-anchor .lg-preset-trigger-content > svg:last-child { inline-size: 12px !important; }
+.lg-workspace-search {
+  display: flex; align-items: center; gap: 7px; margin: 4px; padding: 8px 12px;
+  border-radius: 16px; background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid transparent;
+}
+.lg-workspace-search:focus-within { border-color: var(--dsh-lg-accent); }
+.lg-workspace-search input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: inherit; font: inherit;
+}
+/* Inherit Harness's themed scrollbar like the language picker. Chromium's
+   scrollbar-width: thin would replace it with the Windows arrow controls. */
+.lg-workspace-options {
+  overflow-y: auto;
+  max-height: min(240px, 38vh);
+  overscroll-behavior-y: contain;
+}
+.lg-workspace-options::-webkit-scrollbar-button { display: none; height: 0; }
+.lg-workspace-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lg-workspace-options [role='status'] { padding: 12px; opacity: .7; }
+
+.lg-dropdown-origin {
+  position: fixed !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+}
+.lg-action-dropdown {
+  min-inline-size: min(210px, calc(100vw - 24px));
+  max-inline-size: min(360px, calc(100vw - 24px));
+}
+.lg-action-dropdown > [data-glass-list] {
+  max-block-size: min(70vh, var(--available-height, 70vh));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lg-dropdown-label { font-size: 12px; opacity: .65; padding: 5px 12px 3px; }
+.lg-dropdown-name { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.lg-action-dropdown.lg-dense [role='menuitem'] { min-height: 32px; height: auto; font-size: 13px; padding: 6px 10px; }

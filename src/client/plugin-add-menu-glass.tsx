@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { GlassButton } from '../../vendor/liquid-glass'
 import {
-  GlassPopover,
-  GlassPopoverContent,
-  GlassPopoverTrigger,
-} from '../../vendor/liquid-glass/glass-popover'
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuTrigger,
+  GlassDropdownMenuItem,
+} from '../../vendor/liquid-glass/glass-dropdown-menu'
 import { ChevronDownIcon, DownloadIcon } from './icons'
 
 type AddPluginMenuOwner = {
@@ -59,7 +60,7 @@ function label(owner: AddPluginMenuOwner | null, key: string, fallback: string):
 
 /**
  * The plugin page's split Add action gets two separate glass controls: the
- * primary install action and a chevron that opens the official GlassPopover.
+ * primary install action and a chevron that opens the official GlassDropdownMenu.
  * The source buttons keep their layout and state; the overlay only presents
  * them. The "create plugin" row is still rendered by its slot owner.
  */
@@ -69,6 +70,23 @@ export function PluginAddMenuGlass({ surface, tint }: {
 }) {
   const [scene, setScene] = useState<AddPluginScene | null>(null)
   const [open, setOpen] = useState(false)
+  const source = useRef<HTMLDivElement>(null)
+  const [actions, setActions] = useState<HTMLButtonElement[]>([])
+  // Let contributed actions retain their own state and callbacks. Only their
+  // visual children are mirrored; one SDK item owns keyboard and pointer input.
+  useLayoutEffect(() => {
+    const container = source.current
+    if (!open || !container) {
+      setActions([])
+      return
+    }
+    const sync = () => setActions(Array.from(container.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]')))
+    const observer = new MutationObserver(sync)
+    observer.observe(container, { childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ['disabled', 'aria-disabled'] })
+    sync()
+    return () => observer.disconnect()
+  }, [open])
 
   useEffect(() => {
     let raf = 0
@@ -206,33 +224,29 @@ export function PluginAddMenuGlass({ surface, tint }: {
         </GlassButton>
       </div>
       <div className="lg-add-plugin-more" style={{ inlineSize: scene.moreWidth }}>
-        <GlassPopover
+        <div hidden inert ref={source} style={{ display: 'none' }}>{slotActions}</div>
+        <GlassDropdownMenu
           open={open}
           onOpenChange={(next: boolean) => { setOpen(next) }}
           tempo="quick"
           surface={surface}
-          from="bottom"
         >
-          <GlassPopoverTrigger
+          <GlassDropdownMenuTrigger
             className="lg-glass-skin-button lg-add-plugin-trigger"
             aria-label={scene.moreLabel === '' ? undefined : scene.moreLabel}
             disabled={scene.disabled}
           >
             <ChevronDownIcon />
-          </GlassPopoverTrigger>
-          <GlassPopoverContent
-            className="lg-add-plugin-popover"
-            over="edge"
+          </GlassDropdownMenuTrigger>
+          <GlassDropdownMenuContent
+            className="lg-add-plugin-popover lg-add-plugin-menu"
             side="bottom"
             align="end"
             sideOffset={8}
           >
-            <div role="menu" className="lg-add-plugin-menu" aria-label={scene.moreLabel === '' ? undefined : scene.moreLabel}>
-              <button
-                type="button"
-                role="menuitem"
+            <GlassDropdownMenuItem
                 className="lg-add-plugin-item"
-                onClick={() => {
+                onSelect={() => {
                   setOpen(false)
                   scene.primary.click()
                 }}
@@ -242,11 +256,21 @@ export function PluginAddMenuGlass({ surface, tint }: {
                   <span>{installLabel}</span>
                   <span className="lg-add-plugin-item-description">{installDescription}</span>
                 </span>
-              </button>
-              {slotActions}
-            </div>
-          </GlassPopoverContent>
-        </GlassPopover>
+            </GlassDropdownMenuItem>
+            {actions.map((action, index) => (
+              <GlassDropdownMenuItem
+                key={index}
+                disabled={action.disabled || action.getAttribute('aria-disabled') === 'true'}
+                label={action.textContent ?? ''}
+                onSelect={() => { if (action.isConnected) action.click() }}
+              >
+                <span className="lg-contributed-action" ref={node => {
+                  if (node) node.replaceChildren(...Array.from(action.childNodes, child => child.cloneNode(true)))
+                }} />
+              </GlassDropdownMenuItem>
+            ))}
+          </GlassDropdownMenuContent>
+        </GlassDropdownMenu>
       </div>
     </div>
   ), scene.group)

@@ -64,7 +64,7 @@ const { StudioHost, StudioButton, NewSessionButton, StudioSettingsSection } = aw
 const { SlashMenu } = await import('../src/client/slash-menu')
 const { ComposerButtonSkins } = await import('../src/client/composer-button-skins')
 const { PluginPageTabsGlass } = await import('../src/client/plugin-page-tabs-glass')
-const { WorkspaceViewGlass } = await import('../src/client/workspace-view-glass')
+const { ActionDropdowns } = await import('../src/client/action-dropdowns')
 const { ComposerGlassCard } = await import('../src/client/composer-glass-card')
 const { ModelMenu } = await import('../src/client/model-menu')
 const { PermissionMenu } = await import('../src/client/permission-menu')
@@ -394,28 +394,56 @@ const { SettingsSwitchSkins } = await import('../src/client/settings-switch-skin
   if (!glassTabsReleased) errors.push(new Error('plugin tabs layer left native tabs hidden'))
   tabsHost.remove()
 
-  triggerRoot.render(React.createElement(WorkspaceViewGlass, {
+  triggerRoot.render(React.createElement(ActionDropdowns, {
     settings: { surface: 'liquid', tint: 55, blur: 10, accent: 'aurora', customAccent: '#0064ff' },
   }))
-  const viewMenu = document.createElement('div')
-  viewMenu.setAttribute('data-menu-material', 'translucent')
-  viewMenu.className = 'test_viewOptionsMenu'
-  viewMenu.innerHTML = '<div class="test_material"></div><button aria-checked="true">A</button>'
-  const unrelated = viewMenu.cloneNode(true) as HTMLElement
-  unrelated.className = 'other_menu'
-  const row = viewMenu.querySelector('button')
-  document.body.append(viewMenu, unrelated)
+  const view = document.createElement('button')
+  Object.defineProperty(view, 'offsetWidth', { value: 28 })
+  let selected = ''
+  const viewProps = {
+    anchor: {}, open: false, onClose() {},
+    items: [{ type: 'label', id: 'group', text: 'Group' }, { id: 'flat', label: 'Flat' },
+      { type: 'separator', id: 'sep' }, { id: 'updated', label: 'Updated' }],
+    selectedIds: ['flat', 'updated'], onSelect(id: string) { selected = id },
+  }
+  Object.assign(view, { __reactFiber$fixture: { return: { memoizedProps: viewProps } } })
+  document.body.append(view)
   await new Promise(resolve => setTimeout(resolve, 80))
-  const mounted = viewMenu.querySelector('.test_material > .lg-workspace-view-glass[data-glass-host]') !== null
-    && row === viewMenu.querySelector('button') && row?.getAttribute('aria-checked') === 'true'
-    && !unrelated.querySelector('[data-glass-host]')
-  viewMenu.remove()
-  unrelated.remove()
-  await new Promise(resolve => setTimeout(resolve, 80))
-  const released = !viewMenu.querySelector('[data-glass-host]') && !viewMenu.hasAttribute('data-glass-skip')
-  console.log('workspace view glass mounted and released', mounted, released)
-  if (!mounted || !released) errors.push(new Error('workspace view menu glass lifecycle'))
+  view.click()
+  await new Promise(resolve => setTimeout(resolve, 150))
+  const actions = document.querySelectorAll<HTMLElement>('.lg-action-dropdown [role="menuitem"]')
+  const marked = Array.from(actions).filter(el => el.getAttribute('aria-current') === 'true')
+  actions[0]?.click()
+  await new Promise(resolve => setTimeout(resolve, 100))
+  console.log('official action dropdown', actions.length, marked.length, selected)
+  if (actions.length !== 2 || marked.length !== 2 || selected !== 'flat') errors.push(new Error('action dropdown'))
   triggerRoot.render(null)
+  await new Promise(resolve => setTimeout(resolve, 80))
+  if (view.hasAttribute('aria-expanded')) errors.push(new Error('dropdown trigger cleanup'))
+  view.remove()
+
+  const { WorkspaceDropdown } = await import('../src/client/workspace-dropdown')
+  const rowHost = document.createElement('div')
+  rowHost.className = 'test_heroWorkspaceRow'
+  const chip = document.createElement('button')
+  chip.className = 'test_workspace'
+  chip.setAttribute('aria-haspopup', 'menu')
+  chip.textContent = 'work'
+  Object.defineProperty(chip, 'offsetWidth', { value: 88 })
+  rowHost.append(chip)
+  document.body.append(rowHost)
+  Object.assign(rowHost, { __reactFiber$fixture: { child: { memoizedProps: {
+    anchorRef: { current: chip }, items: [{ id: 'work', label: 'work' }], onSelect() {},
+  } } } })
+  triggerRoot.render(React.createElement(WorkspaceDropdown, { surface: 'hybrid' }))
+  await new Promise(resolve => setTimeout(resolve, 80))
+  const dropdown = rowHost.querySelector('.lg-workspace-anchor button[aria-haspopup="menu"]')
+  triggerRoot.render(null)
+  await new Promise(resolve => setTimeout(resolve, 80))
+  if (!dropdown || chip.hasAttribute('data-lg-workspace-source') || rowHost.querySelector('.lg-workspace-anchor')) {
+    errors.push(new Error('workspace dropdown mount and release'))
+  }
+  rowHost.remove()
 
   const { AccountMenuSkins } = await import('../src/client/account-menu-skins')
   const footer = document.createElement('div')

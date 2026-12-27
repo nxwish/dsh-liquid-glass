@@ -33171,7 +33171,7 @@ function ContextMenuGlass({ contextMenus }) {
     (listener) => contextMenus.active.subscribe(listener),
     () => contextMenus.active.getSnapshot()
   );
-  const supported2 = active2?.kind !== void 0 && ["session", "workspace", "image", "file", "directory", "url", "tab"].includes(active2.kind);
+  const supported3 = active2?.kind !== void 0 && ["session", "workspace", "image", "file", "directory", "url", "tab"].includes(active2.kind);
   const [resolution, setResolution] = (0, import_react15.useState)(null);
   const [actions, setActions] = (0, import_react15.useState)([]);
   const [point, setPoint] = (0, import_react15.useState)({ x: 0, y: 0 });
@@ -33179,7 +33179,7 @@ function ContextMenuGlass({ contextMenus }) {
   const [glassMounted, setGlassMounted] = (0, import_react15.useState)(false);
   const pointRef = (0, import_react15.useRef)({ x: 0, y: 0 });
   const controller = (0, import_react15.useMemo)(() => createMenuController(), []);
-  const ready = active2 !== null && supported2 && resolution !== null && actions.length > 0;
+  const ready = active2 !== null && supported3 && resolution !== null && actions.length > 0;
   const wasOpen = (0, import_react15.useRef)(false);
   (0, import_react15.useEffect)(() => {
     const remember = (event) => {
@@ -33195,7 +33195,7 @@ function ContextMenuGlass({ contextMenus }) {
     };
   }, []);
   (0, import_react15.useEffect)(() => {
-    if (active2 === null || !supported2) return;
+    if (active2 === null || !supported3) return;
     const native = document.querySelector("[data-menu-material]")?.getBoundingClientRect();
     setPoint(pointRef.current.x || pointRef.current.y || !native ? pointRef.current : { x: native.left, y: native.top });
     const next2 = contextMenus.resolve(active2);
@@ -33208,7 +33208,7 @@ function ContextMenuGlass({ contextMenus }) {
       unsubscribe();
       next2.dispose();
     };
-  }, [active2, supported2, contextMenus]);
+  }, [active2, supported3, contextMenus]);
   (0, import_react15.useEffect)(() => {
     if (ready) setGlassMounted(true);
   }, [ready]);
@@ -33220,7 +33220,7 @@ function ContextMenuGlass({ contextMenus }) {
     };
   }, [ready]);
   (0, import_react15.useEffect)(() => {
-    if (!supported2) return;
+    if (!supported3) return;
     const collect = () => {
       const found3 = {};
       for (const element of document.querySelectorAll('[data-menu-material] [role="menuitem"]')) {
@@ -33235,7 +33235,7 @@ function ContextMenuGlass({ contextMenus }) {
     return () => {
       window.clearInterval(poll);
     };
-  }, [supported2]);
+  }, [supported3]);
   (0, import_react15.useEffect)(() => {
     if (ready && !wasOpen.current) controller.open({ focus: "first" });
     else if (!ready && wasOpen.current) controller.close();
@@ -35346,8 +35346,8 @@ function FieldError({
 var message = (state) => state.message;
 
 // src/client/studio.tsx
-var import_react_dom14 = require("react-dom");
-var import_react43 = require("react");
+var import_react_dom15 = require("react-dom");
+var import_react44 = require("react");
 
 // node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.13/node_modules/@ui-sdk/core/dist/components/accordion/accordion.js
 init_dev_stub();
@@ -43076,6 +43076,9 @@ function ClipboardIcon(props) {
     /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("path", { d: "M9 4.5V3.8a1.3 1.3 0 0 1 1.3-1.3h3.4A1.3 1.3 0 0 1 15 3.8v.7M9 10h6M9 14h6" })
   ] });
 }
+function CheckIcon(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("svg", { ...stroke, ...props, children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("path", { d: "m5 12.5 4.6 4.5L19 6.5" }) });
+}
 function PaletteIcon(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("svg", { ...stroke, ...props, children: [
     /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("path", { d: "M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2.2-.8 2.2-1.8 0-1.6-1.3-1.8-1.3-3 0-1.2 1-1.9 2.4-1.9h1.2c2.2 0 4-1.6 4-4.1 0-3.4-3.6-6.2-8.5-6.2Z" }),
@@ -43301,54 +43304,278 @@ function ComposerButtonSkins({ surface, tint }) {
   ), skin.parent, skin.id)) });
 }
 
-// src/client/workspace-view-glass.tsx
+// src/client/workspace-dropdown.tsx
 var import_react35 = require("react");
 var import_react_dom6 = require("react-dom");
 var import_jsx_runtime50 = require("react/jsx-runtime");
-function WorkspaceViewGlass({ settings: settings2 }) {
-  const [host2, setHost] = (0, import_react35.useState)(null);
+function getPicker(row, trigger) {
+  const key = Object.keys(row).find((k) => k.startsWith("__reactFiber$"));
+  if (!key) return;
+  let fiber = row[key];
+  let root = fiber;
+  while (root.return) root = root.return;
+  if (root.stateNode?.current !== root && fiber.alternate) fiber = fiber.alternate;
+  function find(node, depth) {
+    if (depth > 24) return;
+    for (let n = node; n; n = n.sibling) {
+      const p = n.memoizedProps;
+      if (p?.anchorRef?.current === trigger && Array.isArray(p.items) && typeof p.onSelect === "function") {
+        return p;
+      }
+      const result = find(n.child, depth + 1);
+      if (result) return result;
+    }
+  }
+  return find(fiber.child, 0);
+}
+function labelText(node) {
+  return import_react35.Children.toArray(node).map((n) => (0, import_react35.isValidElement)(n) ? labelText(n.props.children) : String(n)).join("");
+}
+function WorkspaceDropdown({ surface }) {
+  const [scene, setScene] = (0, import_react35.useState)();
+  const [open, setOpen] = (0, import_react35.useState)(false);
+  const [query, setQuery] = (0, import_react35.useState)("");
   (0, import_react35.useLayoutEffect)(() => {
-    const sync = () => setHost(document.querySelector(
-      '[data-menu-material][class*="_viewOptionsMenu"] > [class*="_material"]'
-    ));
-    const observer = new MutationObserver(sync);
-    observer.observe(document.body, { childList: true });
+    const sync = () => {
+      const row2 = document.querySelector('[class*="_heroWorkspaceRow"]');
+      const trigger2 = row2?.querySelector('button[class*="_workspace"][aria-haspopup="menu"]');
+      const picker2 = row2 && trigger2 && getPicker(row2, trigger2);
+      if (!row2 || !trigger2 || !picker2 || !picker2.items.length || !trigger2.offsetWidth) {
+        setScene(void 0);
+        setOpen(false);
+        return;
+      }
+      const html2 = trigger2.innerHTML;
+      const geometry = [trigger2.offsetLeft, trigger2.offsetTop, trigger2.offsetWidth, trigger2.offsetHeight].join(",");
+      setScene((prev) => prev?.trigger === trigger2 && prev.picker === picker2 && prev.html === html2 && prev.geometry === geometry ? prev : { row: row2, trigger: trigger2, picker: picker2, html: html2, geometry });
+    };
     sync();
-    return () => observer.disconnect();
+    const timer = window.setInterval(sync, 300);
+    return () => window.clearInterval(timer);
   }, []);
   (0, import_react35.useLayoutEffect)(() => {
-    const menu2 = host2?.parentElement;
-    if (!menu2 || menu2.hasAttribute("data-glass-skip")) return;
-    menu2.setAttribute("data-glass-skip", "");
-    return () => menu2.removeAttribute("data-glass-skip");
-  }, [host2]);
-  return host2 && (0, import_react_dom6.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
-      GlassCard,
-      {
-        "aria-hidden": "true",
-        "data-glass-fit": "",
-        dropShadow: false,
-        className: "lg-workspace-view-glass",
-        surface: settings2.surface,
-        tint: settings2.tint / 100,
-        blur: settings2.blur,
-        style: { position: "absolute", inset: 0, pointerEvents: "none", borderRadius: "inherit" }
-      }
-    ),
-    host2
+    const trigger2 = scene?.trigger;
+    if (!trigger2) return;
+    trigger2.setAttribute("data-lg-workspace-source", "");
+    return () => trigger2.removeAttribute("data-lg-workspace-source");
+  }, [scene?.trigger]);
+  if (!scene) return null;
+  const { row, trigger, picker, html } = scene;
+  const term = query.trim().toLocaleLowerCase();
+  const matches2 = picker.items.filter((item) => {
+    const path = (0, import_react35.isValidElement)(item.label) ? item.label.props.title : "";
+    return (labelText(item.label) + " " + (path ?? "")).toLocaleLowerCase().includes(term);
+  });
+  const renderItem = (entry, index) => /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(
+    GlassDropdownMenuItem,
+    {
+      style: { "--glass-i": index },
+      label: labelText(entry.label),
+      disabled: entry.disabled,
+      "aria-current": entry.id === picker.selectedId || void 0,
+      onSelect: () => getPicker(row, trigger)?.onSelect(entry.id),
+      children: [
+        entry.icon,
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { className: "lg-workspace-label", children: entry.label }),
+        entry.id === picker.selectedId && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(CheckIcon, {})
+      ]
+    },
+    entry.id
+  );
+  return (0, import_react_dom6.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "lg-workspace-anchor", style: {
+      left: trigger.offsetLeft,
+      top: trigger.offsetTop,
+      width: trigger.offsetWidth,
+      height: trigger.offsetHeight
+    }, children: /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(GlassDropdownMenu, { surface, tempo: "quick", open, onOpenChange: (next2) => {
+      if (next2) setQuery("");
+      setOpen(next2);
+    }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(GlassDropdownMenuTrigger, { className: "lg-preset-menu-trigger", "aria-label": trigger.getAttribute("aria-label") ?? void 0, children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { className: "lg-preset-trigger-content", dangerouslySetInnerHTML: { __html: html } }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(GlassDropdownMenuContent, { className: "lg-workspace-dropdown", side: "bottom", align: "start", sideOffset: 8, children: [
+        picker.search && /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("label", { className: "lg-workspace-search", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", stroke: "currentColor", strokeWidth: "1.6", fill: "none", "aria-hidden": "true", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("circle", { cx: "10", cy: "10", r: "7.5" }),
+            /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("path", { d: "m16 16 6 6" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
+            "input",
+            {
+              type: "search",
+              role: "searchbox",
+              autoFocus: true,
+              placeholder: picker.search.label,
+              "aria-label": picker.search.label,
+              value: query,
+              onChange: (event) => setQuery(event.target.value),
+              onKeyDown: (event) => {
+                if (event.nativeEvent.isComposing) {
+                  event.stopPropagation();
+                  return;
+                }
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  if (matches2[0] && !matches2[0].disabled) {
+                    getPicker(row, trigger)?.onSelect(matches2[0].id);
+                    setOpen(false);
+                  }
+                }
+                if (!["Escape", "Tab", "ArrowDown", "ArrowUp"].includes(event.key)) event.stopPropagation();
+              }
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "lg-workspace-options", children: [
+          matches2.map(renderItem),
+          !matches2.length && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { role: "status", children: picker.search?.emptyMessage })
+        ] }),
+        !!picker.footer?.length && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(GlassDropdownMenuSeparator, {}),
+        picker.footer?.map((entry, i) => renderItem(entry, matches2.length + i + 1))
+      ] })
+    ] }) }),
+    row
   );
 }
 
-// src/client/composer-glass-card.tsx
+// src/client/action-dropdowns.tsx
 var import_react36 = require("react");
 var import_react_dom7 = require("react-dom");
 var import_jsx_runtime51 = require("react/jsx-runtime");
+function supported2(item) {
+  if (!item || typeof item.id !== "string") return false;
+  if (item.type) return item.type === "separator" || item.type === "label";
+  return !!item.label && !item.submenu && (item.shortcut == null || typeof item.shortcut === "string");
+}
+function menuFor(button2) {
+  const key = Object.keys(button2).find((k) => k.startsWith("__reactFiber$"));
+  if (!key) return;
+  let current = button2[key];
+  let root = current;
+  while (root.return) root = root.return;
+  if (root.stateNode?.current && root.stateNode.current !== root && current.alternate) current = current.alternate;
+  let f = current;
+  for (let depth = 0; f && depth < 16; depth++, f = f.return) {
+    const p = f.memoizedProps;
+    if (!p?.anchor || !Array.isArray(p.items) || typeof p.onClose !== "function") continue;
+    if (p.open !== false || p.search || p.children || p.contextual || p.anchorRef || typeof p.onSelect !== "function" || !p.items.length || !p.items.every(supported2) || p.footer && !p.footer.every(supported2)) return;
+    return p;
+  }
+}
+function Popup2({ scene, surface, release: release3 }) {
+  const { button: button2, menu: menu2, rect } = scene;
+  const controller = (0, import_react36.useMemo)(() => createMenuController(), []);
+  (0, import_react36.useLayoutEffect)(() => {
+    const previous = button2.getAttribute("aria-expanded");
+    button2.setAttribute("aria-expanded", "true");
+    controller.open({ focus: "first" });
+    const close = () => controller.close();
+    const observer = new ResizeObserver(() => {
+      if (!button2.isConnected || !button2.offsetWidth) close();
+    });
+    observer.observe(button2);
+    window.addEventListener("resize", close);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", close);
+      if (previous === null) button2.removeAttribute("aria-expanded");
+      else button2.setAttribute("aria-expanded", previous);
+    };
+  }, [button2, controller]);
+  function render(entry) {
+    if (entry.type === "separator") return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(GlassDropdownMenuSeparator, {}, entry.id);
+    if (entry.type === "label") return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("div", { className: "lg-dropdown-label", children: entry.text }, entry.id);
+    const checked2 = menu2.selectedId === entry.id || menu2.selectedIds?.includes(entry.id);
+    return /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)(
+      GlassDropdownMenuItem,
+      {
+        disabled: entry.disabled,
+        destructive: entry.danger,
+        "aria-current": checked2 || void 0,
+        onSelect: () => {
+          if (button2.isConnected && !entry.disabled) menu2.onSelect(entry.id);
+        },
+        children: [
+          entry.icon,
+          /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("span", { className: "lg-dropdown-name", children: entry.label }),
+          entry.shortcut && /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("small", { children: entry.shortcut }),
+          checked2 && /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(CheckIcon, {})
+        ]
+      },
+      entry.id
+    );
+  }
+  return (0, import_react_dom7.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)(
+      GlassDropdownMenu,
+      {
+        controller,
+        tempo: "quick",
+        surface,
+        onOpenChangeComplete: (next2) => {
+          if (!next2) release3();
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
+            GlassDropdownMenuTrigger,
+            {
+              "aria-hidden": true,
+              tabIndex: -1,
+              className: "lg-dropdown-origin",
+              style: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)(
+            GlassDropdownMenuContent,
+            {
+              className: menu2.dense ? "lg-action-dropdown lg-dense" : "lg-action-dropdown",
+              side: menu2.side ?? "bottom",
+              align: menu2.align ?? "start",
+              sideOffset: 6,
+              "aria-label": button2.getAttribute("aria-label") ?? void 0,
+              style: menu2.minWidthFromAnchor ? { minWidth: rect.width } : void 0,
+              finalFocus: () => button2.isConnected ? button2 : null,
+              children: [
+                menu2.items.map(render),
+                !!menu2.footer?.length && /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(GlassDropdownMenuSeparator, {}),
+                menu2.footer?.map(render)
+              ]
+            }
+          )
+        ]
+      }
+    ),
+    document.body
+  );
+}
+function ActionDropdowns({ settings: settings2 }) {
+  const [scene, setScene] = (0, import_react36.useState)();
+  (0, import_react36.useLayoutEffect)(() => {
+    function click(event) {
+      if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof Element)) return;
+      const button2 = event.target.closest('button, [role="button"]');
+      if (!button2 || button2.matches(':disabled,[aria-disabled="true"]') || button2.closest('[data-glass-host],[data-glass-popup],[data-menu-material],[data-composer-card],[data-lg-workspace-source],[data-signed-out],[class*="_addGroup"]')) return;
+      const menu2 = menuFor(button2);
+      if (!menu2 || !button2.offsetWidth) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setScene({ button: button2, menu: menu2, rect: button2.getBoundingClientRect() });
+    }
+    document.addEventListener("click", click, true);
+    return () => document.removeEventListener("click", click, true);
+  }, []);
+  return scene ? /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(Popup2, { scene, surface: settings2.surface, release: () => setScene(void 0) }) : null;
+}
+
+// src/client/composer-glass-card.tsx
+var import_react37 = require("react");
+var import_react_dom8 = require("react-dom");
+var import_jsx_runtime52 = require("react/jsx-runtime");
 function ComposerGlassCard({ surface, tint, blur }) {
   const face = surface === "liquid" && blur === 0 ? "clear" : surface;
-  const [glass, setGlass] = (0, import_react36.useState)([]);
-  const claimedRef = (0, import_react36.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react36.useEffect)(() => {
+  const [glass, setGlass] = (0, import_react37.useState)([]);
+  const claimedRef = (0, import_react37.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react37.useEffect)(() => {
     let raf = 0;
     const release3 = (card) => {
       if (!claimedRef.current.has(card)) return;
@@ -43392,7 +43619,7 @@ function ComposerGlassCard({ surface, tint, blur }) {
       releaseAll();
     };
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(import_jsx_runtime51.Fragment, { children: glass.map((card, index) => (0, import_react_dom7.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(import_jsx_runtime52.Fragment, { children: glass.map((card, index) => (0, import_react_dom8.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
     GlassCard,
     {
       "aria-hidden": "true",
@@ -43416,16 +43643,16 @@ function ComposerGlassCard({ surface, tint, blur }) {
 }
 
 // src/client/settings-switch-skins.tsx
-var import_react37 = require("react");
-var import_react_dom8 = require("react-dom");
-var import_jsx_runtime52 = require("react/jsx-runtime");
+var import_react38 = require("react");
+var import_react_dom9 = require("react-dom");
+var import_jsx_runtime53 = require("react/jsx-runtime");
 function SettingsSwitchSkins({ theme, color }) {
-  const [skins, setSkins] = (0, import_react37.useState)([]);
-  const sigRef = (0, import_react37.useRef)("");
-  const idsRef = (0, import_react37.useRef)(/* @__PURE__ */ new WeakMap());
-  const idSeqRef = (0, import_react37.useRef)(0);
-  const hiddenRef = (0, import_react37.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react37.useEffect)(() => {
+  const [skins, setSkins] = (0, import_react38.useState)([]);
+  const sigRef = (0, import_react38.useRef)("");
+  const idsRef = (0, import_react38.useRef)(/* @__PURE__ */ new WeakMap());
+  const idSeqRef = (0, import_react38.useRef)(0);
+  const hiddenRef = (0, import_react38.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react38.useEffect)(() => {
     let raf = 0;
     let observedPanel = null;
     let panelObserver = null;
@@ -43552,7 +43779,7 @@ function SettingsSwitchSkins({ theme, color }) {
       anchors2.clear();
     };
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(import_jsx_runtime52.Fragment, { children: skins.map((skin) => (0, import_react_dom8.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(import_jsx_runtime53.Fragment, { children: skins.map((skin) => (0, import_react_dom9.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
     "div",
     {
       className: "lg-switch-skin-slot",
@@ -43563,7 +43790,7 @@ function SettingsSwitchSkins({ theme, color }) {
           control.setAttribute("aria-label", skin.label);
         }
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
         Switch2,
         {
           label: "",
@@ -43583,9 +43810,9 @@ function SettingsSwitchSkins({ theme, color }) {
 }
 
 // src/client/settings-select-skins.tsx
-var import_react38 = require("react");
-var import_react_dom9 = require("react-dom");
-var import_jsx_runtime53 = require("react/jsx-runtime");
+var import_react39 = require("react");
+var import_react_dom10 = require("react-dom");
+var import_jsx_runtime54 = require("react/jsx-runtime");
 function fiberValue(button2, key) {
   return button2[key];
 }
@@ -43617,12 +43844,12 @@ function readSource(button2) {
   return null;
 }
 function SettingsSelectSkins({ surface }) {
-  const [skins, setSkins] = (0, import_react38.useState)([]);
-  const sigRef = (0, import_react38.useRef)("");
-  const idsRef = (0, import_react38.useRef)(/* @__PURE__ */ new WeakMap());
-  const idSeqRef = (0, import_react38.useRef)(0);
-  const hiddenRef = (0, import_react38.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react38.useEffect)(() => {
+  const [skins, setSkins] = (0, import_react39.useState)([]);
+  const sigRef = (0, import_react39.useRef)("");
+  const idsRef = (0, import_react39.useRef)(/* @__PURE__ */ new WeakMap());
+  const idSeqRef = (0, import_react39.useRef)(0);
+  const hiddenRef = (0, import_react39.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react39.useEffect)(() => {
     let raf = 0;
     let observedPanel = null;
     let panelObserver = null;
@@ -43751,7 +43978,7 @@ function SettingsSelectSkins({ surface }) {
       anchors2.clear();
     };
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(import_jsx_runtime53.Fragment, { children: skins.map((skin) => (0, import_react_dom9.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(import_jsx_runtime54.Fragment, { children: skins.map((skin) => (0, import_react_dom10.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
     "div",
     {
       className: "lg-settings-select-slot",
@@ -43762,7 +43989,7 @@ function SettingsSelectSkins({ surface }) {
           control.setAttribute("aria-label", skin.label);
         }
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
         GlassSelect,
         {
           label: "",
@@ -43785,9 +44012,9 @@ function SettingsSelectSkins({ surface }) {
 }
 
 // src/client/account-menu-skins.tsx
-var import_react39 = require("react");
-var import_react_dom10 = require("react-dom");
-var import_jsx_runtime54 = require("react/jsx-runtime");
+var import_react40 = require("react");
+var import_react_dom11 = require("react-dom");
+var import_jsx_runtime55 = require("react/jsx-runtime");
 var ACCOUNT_TRIGGER = 'button[aria-haspopup="menu"][data-signed-out]';
 function readOwner(trigger) {
   const fiberKey = Object.getOwnPropertyNames(trigger).find((key) => key.startsWith("__reactFiber$"));
@@ -43825,20 +44052,20 @@ function text2(owner, key, fallback6) {
   }
 }
 function LogoutGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("path", { d: "M5.5 1.5H3C2.17 1.5 1.5 2.17 1.5 3V13C1.5 13.83 2.17 14.5 3 14.5H5.5M5 8H14.5M10.5 4L14.5 8L10.5 12", stroke: "currentColor", strokeLinejoin: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("path", { d: "M5.5 1.5H3C2.17 1.5 1.5 2.17 1.5 3V13C1.5 13.83 2.17 14.5 3 14.5H5.5M5 8H14.5M10.5 4L14.5 8L10.5 12", stroke: "currentColor", strokeLinejoin: "round" }) });
 }
 function SignInGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("circle", { cx: "8", cy: "5.2", r: "2.6", stroke: "currentColor" }),
-    /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("path", { d: "M2.8 13.3c.5-2.4 2.5-3.8 5.2-3.8s4.7 1.4 5.2 3.8", stroke: "currentColor", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", strokeWidth: 1.5, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("circle", { cx: "8", cy: "5.2", r: "2.6", stroke: "currentColor" }),
+    /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("path", { d: "M2.8 13.3c.5-2.4 2.5-3.8 5.2-3.8s4.7 1.4 5.2 3.8", stroke: "currentColor", strokeLinecap: "round" })
   ] });
 }
 function AccountMenuSkins({ surface }) {
-  const [skin, setSkin] = (0, import_react39.useState)(null);
-  const [open, setOpen] = (0, import_react39.useState)(false);
-  const [signOutDialog, setSignOutDialog] = (0, import_react39.useState)(null);
-  const bypassRef = (0, import_react39.useRef)(false);
-  (0, import_react39.useEffect)(() => {
+  const [skin, setSkin] = (0, import_react40.useState)(null);
+  const [open, setOpen] = (0, import_react40.useState)(false);
+  const [signOutDialog, setSignOutDialog] = (0, import_react40.useState)(null);
+  const bypassRef = (0, import_react40.useRef)(false);
+  (0, import_react40.useEffect)(() => {
     let raf = 0;
     let observed = null;
     const resize = new ResizeObserver(() => schedule());
@@ -43998,13 +44225,13 @@ function AccountMenuSkins({ surface }) {
     signOutDialog.running === "unknown" ? "\u6682\u65F6\u65E0\u6CD5\u786E\u8BA4\u4EFB\u52A1\u72B6\u6001\u3002\u9000\u51FA\u767B\u5F55\u53EF\u80FD\u4F1A\u4E2D\u65AD\u4F7F\u7528\u6B64\u8D26\u53F7\u7684\u4EFB\u52A1\uFF0C\u662F\u5426\u7EE7\u7EED\uFF1F" : signOutDialog.running ? "\u5F53\u524D\u6709\u8FDB\u7A0B\u6B63\u5728\u6267\u884C\u4E2D\uFF0C\u70B9\u51FB\u201C\u9000\u51FA\u767B\u5F55\u201D\uFF0C\u5C06\u4F1A\u6253\u65AD\u8FDB\u7A0B\uFF0C\u662F\u5426\u5373\u523B\u9000\u51FA\u767B\u5F55\uFF1F" : "\u9000\u51FA\u767B\u5F55\u4E0D\u4F1A\u4E22\u5931\u4EFB\u4F55\u6570\u636E\uFF0C\u4F60\u4ECD\u53EF\u4EE5\u767B\u5F55\u6B64\u8D26\u53F7\u3002"
   );
   const menuIcon = (id, fallback6) => skin.menuItems?.find((item) => item.id === id)?.icon ?? fallback6;
-  return (0, import_react_dom10.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(
+  return (0, import_react_dom11.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
     "div",
     {
       className: "lg-account-menu-anchor",
       style: { height: skin.height },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
           GlassMenu,
           {
             open,
@@ -44014,12 +44241,12 @@ function AccountMenuSkins({ surface }) {
             tempo: "quick",
             surface,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
                 GlassMenuTrigger,
                 {
                   className: `lg-account-menu-trigger${skin.width < 80 ? " lg-account-menu-trigger-compact" : ""}`,
                   "aria-label": skin.ariaLabel,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+                  children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
                     "span",
                     {
                       className: "lg-account-trigger-content",
@@ -44029,58 +44256,58 @@ function AccountMenuSkins({ surface }) {
                   )
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassMenuContent, { className: "lg-account-menu", side: "top", align: "start", sideOffset: 8, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassMenuItem, { onSelect: () => {
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuContent, { className: "lg-account-menu", side: "top", align: "start", sideOffset: 8, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("settings");
                 }, children: [
-                  menuIcon("settings", /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(SlidersIcon, { width: 16, height: 16 })),
-                  /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { children: skin.settingsLabel })
+                  menuIcon("settings", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(SlidersIcon, { width: 16, height: 16 })),
+                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.settingsLabel })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassMenuItem, { onSelect: () => {
+                /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("contact");
                 }, children: [
-                  menuIcon("contact", /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(InfoIcon, { width: 16, height: 16 })),
-                  /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { children: skin.contactLabel })
+                  menuIcon("contact", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(InfoIcon, { width: 16, height: 16 })),
+                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.contactLabel })
                 ] }),
-                skin.signedIn ? /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassMenuItem, { onSelect: () => {
+                skin.signedIn ? /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("signout");
                 }, children: [
-                  menuIcon("signout", /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(LogoutGlyph, {})),
-                  /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { children: skin.signOutLabel })
-                ] }) : /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassMenuItem, { onSelect: () => {
+                  menuIcon("signout", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(LogoutGlyph, {})),
+                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.signOutLabel })
+                ] }) : /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassMenuItem, { onSelect: () => {
                   choose("signin");
                 }, children: [
-                  menuIcon("signin", /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(SignInGlyph, {})),
-                  /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { children: skin.signInLabel })
+                  menuIcon("signin", /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(SignInGlyph, {})),
+                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { children: skin.signInLabel })
                 ] })
               ] })
             ]
           }
         ),
-        signOutDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+        signOutDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
           GlassDialog,
           {
             open: true,
             onOpenChange: (next2) => {
               if (!next2) dismissSignOut();
             },
-            children: /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassDialogContent, { className: "lg-signout-dialog", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: "lg-signout-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassDialogTitle, { children: skin.signOutLabel }),
-                /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+            children: /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassDialogContent, { className: "lg-signout-dialog", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: "lg-signout-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassDialogTitle, { children: skin.signOutLabel }),
+                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
                   GlassDialogClose,
                   {
                     "aria-label": text2(signOutDialog.owner, "close", "\u5173\u95ED"),
                     className: "lg-signout-close",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(CloseIcon, {})
+                    children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(CloseIcon, {})
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassDialogDescription, { children: signOutDescription }),
-              signOutDialog.failed && /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("p", { className: "lg-signout-error", role: "alert", children: text2(signOutDialog.owner, "failed", "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") }),
-              /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(GlassDialogFooter, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(GlassDialogClose, { disabled: signOutDialog.busy, children: text2(signOutDialog.owner, "cancel", "\u53D6\u6D88") }),
-                /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassDialogDescription, { children: signOutDescription }),
+              signOutDialog.failed && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("p", { className: "lg-signout-error", role: "alert", children: text2(signOutDialog.owner, "failed", "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002") }),
+              /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(GlassDialogFooter, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassDialogClose, { disabled: signOutDialog.busy, children: text2(signOutDialog.owner, "cancel", "\u53D6\u6D88") }),
+                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
                   GlassDialogClose,
                   {
                     variant: "solid",
@@ -44099,9 +44326,9 @@ function AccountMenuSkins({ surface }) {
 }
 
 // src/client/agent-preset-menu-skins.tsx
-var import_react40 = require("react");
-var import_react_dom11 = require("react-dom");
-var import_jsx_runtime55 = require("react/jsx-runtime");
+var import_react41 = require("react");
+var import_react_dom12 = require("react-dom");
+var import_jsx_runtime56 = require("react/jsx-runtime");
 var TRIGGER = 'button[aria-haspopup="menu"]';
 var BUILTIN_COPY = {
   standard: { name: "presetStandardName", description: "presetStandardDescription" },
@@ -44139,13 +44366,13 @@ function display(owner, option2) {
   return { name, description };
 }
 function AgentPresetMenuSkins({ surface }) {
-  const [menus, setMenus] = (0, import_react40.useState)([]);
-  const [openId, setOpenId] = (0, import_react40.useState)(null);
-  const hiddenRef = (0, import_react40.useRef)(/* @__PURE__ */ new Map());
-  const idsRef = (0, import_react40.useRef)(/* @__PURE__ */ new WeakMap());
-  const idSeqRef = (0, import_react40.useRef)(0);
-  const sigRef = (0, import_react40.useRef)("");
-  (0, import_react40.useEffect)(() => {
+  const [menus, setMenus] = (0, import_react41.useState)([]);
+  const [openId, setOpenId] = (0, import_react41.useState)(null);
+  const hiddenRef = (0, import_react41.useRef)(/* @__PURE__ */ new Map());
+  const idsRef = (0, import_react41.useRef)(/* @__PURE__ */ new WeakMap());
+  const idSeqRef = (0, import_react41.useRef)(0);
+  const sigRef = (0, import_react41.useRef)("");
+  (0, import_react41.useEffect)(() => {
     let raf = 0;
     const measure = () => {
       raf = 0;
@@ -44241,12 +44468,12 @@ function AgentPresetMenuSkins({ surface }) {
     };
   }, []);
   if (menus.length === 0) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(import_jsx_runtime55.Fragment, { children: menus.map((menu2) => (0, import_react_dom11.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(import_jsx_runtime56.Fragment, { children: menus.map((menu2) => (0, import_react_dom12.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
     "div",
     {
       className: "lg-preset-menu-anchor",
       style: { left: menu2.left, top: menu2.top, width: menu2.width, height: menu2.height },
-      children: /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
         GlassMenu,
         {
           open: openId === menu2.id,
@@ -44256,14 +44483,14 @@ function AgentPresetMenuSkins({ surface }) {
           tempo: "quick",
           surface,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassMenuTrigger, { className: "lg-preset-menu-trigger", "aria-label": menu2.ariaLabel, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuTrigger, { className: "lg-preset-menu-trigger", "aria-label": menu2.ariaLabel, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
               "span",
               {
                 className: "lg-preset-trigger-content",
                 dangerouslySetInnerHTML: { __html: menu2.html }
               }
             ) }),
-            /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassMenuContent, { className: "lg-preset-menu", side: "bottom", align: "start", sideOffset: 8, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassMenuGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuContent, { className: "lg-preset-menu", side: "bottom", align: "start", sideOffset: 8, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
               GlassMenuRadioGroup,
               {
                 value: menu2.current,
@@ -44271,9 +44498,9 @@ function AgentPresetMenuSkins({ surface }) {
                   setOpenId(null);
                   menu2.select(value);
                 },
-                children: menu2.options.map((option2) => /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(GlassMenuRadioItem, { value: option2.id, disabled: menu2.busy, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("span", { className: "lg-preset-item", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "lg-preset-item-name", children: option2.name }),
-                  option2.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "lg-preset-item-description", children: option2.description })
+                children: menu2.options.map((option2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(GlassMenuRadioItem, { value: option2.id, disabled: menu2.busy, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "lg-preset-item", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-preset-item-name", children: option2.name }),
+                  option2.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-preset-item-description", children: option2.description })
                 ] }) }, option2.id))
               }
             ) }) })
@@ -44286,9 +44513,9 @@ function AgentPresetMenuSkins({ surface }) {
 }
 
 // src/client/plugin-add-menu-glass.tsx
-var import_react41 = require("react");
-var import_react_dom12 = require("react-dom");
-var import_jsx_runtime56 = require("react/jsx-runtime");
+var import_react42 = require("react");
+var import_react_dom13 = require("react-dom");
+var import_jsx_runtime57 = require("react/jsx-runtime");
 function readAddPluginOwner(button2) {
   const fiberKey = Object.getOwnPropertyNames(button2).find((key) => key.startsWith("__reactFiber$"));
   if (fiberKey === void 0) return null;
@@ -44311,9 +44538,29 @@ function label(owner, key, fallback6) {
   }
 }
 function PluginAddMenuGlass({ surface, tint }) {
-  const [scene, setScene] = (0, import_react41.useState)(null);
-  const [open, setOpen] = (0, import_react41.useState)(false);
-  (0, import_react41.useEffect)(() => {
+  const [scene, setScene] = (0, import_react42.useState)(null);
+  const [open, setOpen] = (0, import_react42.useState)(false);
+  const source = (0, import_react42.useRef)(null);
+  const [actions, setActions] = (0, import_react42.useState)([]);
+  (0, import_react42.useLayoutEffect)(() => {
+    const container = source.current;
+    if (!open || !container) {
+      setActions([]);
+      return;
+    }
+    const sync = () => setActions(Array.from(container.querySelectorAll('button[role="menuitem"]')));
+    const observer = new MutationObserver(sync);
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["disabled", "aria-disabled"]
+    });
+    sync();
+    return () => observer.disconnect();
+  }, [open]);
+  (0, import_react42.useEffect)(() => {
     let raf = 0;
     const hidden3 = /* @__PURE__ */ new Map();
     const positioned = /* @__PURE__ */ new Map();
@@ -44394,10 +44641,10 @@ function PluginAddMenuGlass({ surface, tint }) {
       restore();
     };
   }, []);
-  (0, import_react41.useEffect)(() => {
+  (0, import_react42.useEffect)(() => {
     if (scene === null) setOpen(false);
   }, [scene]);
-  const close = (0, import_react41.useCallback)(() => {
+  const close = (0, import_react42.useCallback)(() => {
     setOpen(false);
   }, []);
   const owner = scene?.owner ?? null;
@@ -44405,13 +44652,13 @@ function PluginAddMenuGlass({ surface, tint }) {
   const installDescription = label(owner, "installExistingDescription", "\u652F\u6301 npm \u5305\u3001Git \u4ED3\u5E93\u548C\u672C\u5730\u76EE\u5F55");
   const slotActions = open && owner !== null && owner.renderSlot !== void 0 ? owner.renderSlot("plugins.add.actions", { onDismiss: close }) : null;
   if (scene === null) return null;
-  return (0, import_react_dom12.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
+  return (0, import_react_dom13.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
     "div",
     {
       className: "lg-add-plugin-skins",
       style: { position: "absolute", inset: 0, gap: scene.gap },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-add-plugin-primary", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { className: "lg-add-plugin-primary", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
           GlassButton,
           {
             size: "sm",
@@ -44432,7 +44679,7 @@ function PluginAddMenuGlass({ surface, tint }) {
             onClick: () => {
               scene.primary.click();
             },
-            children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+            children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
               "span",
               {
                 className: "lg-glass-skin-content",
@@ -44441,70 +44688,82 @@ function PluginAddMenuGlass({ surface, tint }) {
             )
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "lg-add-plugin-more", style: { inlineSize: scene.moreWidth }, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
-          GlassPopover,
-          {
-            open,
-            onOpenChange: (next2) => {
-              setOpen(next2);
-            },
-            tempo: "quick",
-            surface,
-            from: "bottom",
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
-                GlassPopoverTrigger,
-                {
-                  className: "lg-glass-skin-button lg-add-plugin-trigger",
-                  "aria-label": scene.moreLabel === "" ? void 0 : scene.moreLabel,
-                  disabled: scene.disabled,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(ChevronDownIcon, {})
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
-                GlassPopoverContent,
-                {
-                  className: "lg-add-plugin-popover",
-                  over: "edge",
-                  side: "bottom",
-                  align: "end",
-                  sideOffset: 8,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { role: "menu", className: "lg-add-plugin-menu", "aria-label": scene.moreLabel === "" ? void 0 : scene.moreLabel, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
-                      "button",
-                      {
-                        type: "button",
-                        role: "menuitem",
-                        className: "lg-add-plugin-item",
-                        onClick: () => {
-                          setOpen(false);
-                          scene.primary.click();
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: "lg-add-plugin-more", style: { inlineSize: scene.moreWidth }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { hidden: true, inert: true, ref: source, style: { display: "none" }, children: slotActions }),
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
+            GlassDropdownMenu,
+            {
+              open,
+              onOpenChange: (next2) => {
+                setOpen(next2);
+              },
+              tempo: "quick",
+              surface,
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+                  GlassDropdownMenuTrigger,
+                  {
+                    className: "lg-glass-skin-button lg-add-plugin-trigger",
+                    "aria-label": scene.moreLabel === "" ? void 0 : scene.moreLabel,
+                    disabled: scene.disabled,
+                    children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(ChevronDownIcon, {})
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
+                  GlassDropdownMenuContent,
+                  {
+                    className: "lg-add-plugin-popover lg-add-plugin-menu",
+                    side: "bottom",
+                    align: "end",
+                    sideOffset: 8,
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
+                        GlassDropdownMenuItem,
+                        {
+                          className: "lg-add-plugin-item",
+                          onSelect: () => {
+                            setOpen(false);
+                            scene.primary.click();
+                          },
+                          children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "lg-add-plugin-item-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(DownloadIcon, {}) }),
+                            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { className: "lg-add-plugin-item-copy", children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: installLabel }),
+                              /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "lg-add-plugin-item-description", children: installDescription })
+                            ] })
+                          ]
+                        }
+                      ),
+                      actions.map((action, index) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+                        GlassDropdownMenuItem,
+                        {
+                          disabled: action.disabled || action.getAttribute("aria-disabled") === "true",
+                          label: action.textContent ?? "",
+                          onSelect: () => {
+                            if (action.isConnected) action.click();
+                          },
+                          children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "lg-contributed-action", ref: (node) => {
+                            if (node) node.replaceChildren(...Array.from(action.childNodes, (child) => child.cloneNode(true)));
+                          } })
                         },
-                        children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-add-plugin-item-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(DownloadIcon, {}) }),
-                          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "lg-add-plugin-item-copy", children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: installLabel }),
-                            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "lg-add-plugin-item-description", children: installDescription })
-                          ] })
-                        ]
-                      }
-                    ),
-                    slotActions
-                  ] })
-                }
-              )
-            ]
-          }
-        ) })
+                        index
+                      ))
+                    ]
+                  }
+                )
+              ]
+            }
+          )
+        ] })
       ]
     }
   ), scene.group);
 }
 
 // src/client/plugin-page-tabs-glass.tsx
-var import_react42 = require("react");
-var import_react_dom13 = require("react-dom");
-var import_jsx_runtime57 = require("react/jsx-runtime");
+var import_react43 = require("react");
+var import_react_dom14 = require("react-dom");
+var import_jsx_runtime58 = require("react/jsx-runtime");
 var TABS_SELECTOR = '[data-plugin-header-part="tabs"] [role="tablist"]';
 var generatedValue = /* @__PURE__ */ new WeakMap();
 var generatedSeq = 0;
@@ -44531,8 +44790,8 @@ function sameScene(previous, next2) {
   });
 }
 function PluginPageTabsGlass({ surface }) {
-  const [scene, setScene] = (0, import_react42.useState)(null);
-  (0, import_react42.useEffect)(() => {
+  const [scene, setScene] = (0, import_react43.useState)(null);
+  (0, import_react43.useEffect)(() => {
     let raf = 0;
     let list = null;
     let host2 = null;
@@ -44636,7 +44895,7 @@ function PluginPageTabsGlass({ surface }) {
     };
   }, []);
   if (scene === null) return null;
-  return (0, import_react_dom13.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+  return (0, import_react_dom14.createPortal)(/* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
     "div",
     {
       className: "lg-plugin-tabs",
@@ -44647,7 +44906,7 @@ function PluginPageTabsGlass({ surface }) {
         width: scene.width,
         height: scene.height
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
         GlassTabs,
         {
           "aria-label": scene.label === "" ? "Views" : scene.label,
@@ -44703,7 +44962,7 @@ function installModalGlassRefresh() {
 }
 
 // src/client/studio.tsx
-var import_jsx_runtime58 = require("react/jsx-runtime");
+var import_jsx_runtime59 = require("react/jsx-runtime");
 function StudioSettingsSection({ t, useTheme, setThemePreference }) {
   const settings2 = useGlassSettings();
   const colorScheme = useTheme((snapshot) => snapshot.active.colorScheme);
@@ -44716,19 +44975,19 @@ function StudioSettingsSection({ t, useTheme, setThemePreference }) {
     colorScheme,
     themePreference
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-settings-page lg-ui", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h2", { className: "lg-settings-page-title", children: t("trigger") }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-settings-group", "aria-label": t("group.appearance"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h3", { className: "lg-settings-group-title", children: t("group.appearance") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SurfacePanel, { ...panelProps }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-settings-page lg-ui", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { className: "lg-settings-page-title", children: t("trigger") }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "lg-settings-group", "aria-label": t("group.appearance"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h3", { className: "lg-settings-group-title", children: t("group.appearance") }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SurfacePanel, { ...panelProps }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.theme"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.theme") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ThemePanel, { ...panelProps }) })
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.theme"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.theme") }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ThemePanel, { ...panelProps }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.about"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.about") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SettingsAboutPanel, { t }) })
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "lg-settings-group", "aria-label": t("tab.about"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h3", { className: "lg-settings-group-title", children: t("tab.about") }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-settings-card", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SettingsAboutPanel, { t }) })
     ] })
   ] }) });
 }
@@ -44738,15 +44997,15 @@ function SettingsAboutPanel({ t }) {
     resetGlassSettings();
     toaster.success(t("toast.reset"));
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-settings-credit", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-settings-credit-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(DropletIcon, {}) }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "lg-settings-credit-copy", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-settings-credit-name", children: t("about.credit") }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-settings-credit-meta", children: t("about.creditMeta") })
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-settings-credit", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-settings-credit-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(DropletIcon, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("span", { className: "lg-settings-credit-copy", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-settings-credit-name", children: t("about.credit") }),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-settings-credit-meta", children: t("about.creditMeta") })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-row lg-settings-reset-row", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassButton, { size: "sm", pull: false, onClick: () => {
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-studio-row lg-settings-reset-row", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassButton, { size: "sm", pull: false, onClick: () => {
       void handleReset();
     }, children: t("reset.action") }) })
   ] });
@@ -44784,11 +45043,11 @@ var isSurfaceKind = (value) => GLASS_SURFACES.includes(value);
 var isPresetId = (value) => GLASS_ACCENTS.includes(value);
 function SurfacePanel({ t, settings: settings2, colorScheme }) {
   const accent = getAccentHex(settings2);
-  const surfaceOptions = (0, import_react43.useMemo)(() => GLASS_SURFACES.map((value) => ({
+  const surfaceOptions = (0, import_react44.useMemo)(() => GLASS_SURFACES.map((value) => ({
     value,
     label: t(SURFACE_KEYS[value])
   })), [t]);
-  const accentOptions = (0, import_react43.useMemo)(() => [
+  const accentOptions = (0, import_react44.useMemo)(() => [
     ...GLASS_ACCENTS.map((value) => ({ value, label: t(ACCENT_KEYS[value]) })),
     { value: "custom", label: t("accent.custom") }
   ], [t]);
@@ -44830,20 +45089,20 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
       toaster.error(t("toast.pasteFailed"));
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "lg-studio-block", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-block-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-label", children: t("surface.label") }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassPopover, { tempo: "quick", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverTrigger, { className: "lg-studio-help", "aria-label": t("surface.help"), children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(InfoIcon, {}) }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassPopoverContent, { align: "center", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverTitle, { children: t("surface.help.title") }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverDescription, { children: t("surface.help.body") }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassPopoverClose, { children: t("close") }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "lg-studio-block", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-block-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-studio-label", children: t("surface.label") }),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassPopover, { tempo: "quick", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassPopoverTrigger, { className: "lg-studio-help", "aria-label": t("surface.help"), children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(InfoIcon, {}) }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassPopoverContent, { align: "center", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassPopoverTitle, { children: t("surface.help.title") }),
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassPopoverDescription, { children: t("surface.help.body") }),
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassPopoverClose, { children: t("close") }) })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
         GlassTabs,
         {
           "aria-label": t("surface.label"),
@@ -44857,8 +45116,8 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-range-grid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-range-grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
         RangeSlider,
         {
           label: t("tint"),
@@ -44875,7 +45134,7 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
           }
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
         RangeSlider,
         {
           label: t("blur"),
@@ -44893,8 +45152,8 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-select-grid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-select-grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
         GlassSelect,
         {
           label: t("accent.label"),
@@ -44910,26 +45169,26 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
           className: "lg-studio-select"
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassDropdownMenu, { tempo: "quick", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassDropdownMenuTrigger, { className: "lg-studio-presets-trigger", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassDropdownMenu, { tempo: "quick", surface: settings2.surface, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassDropdownMenuTrigger, { className: "lg-studio-presets-trigger", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PaletteIcon, {}),
           t("presets"),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ChevronDownIcon, {})
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ChevronDownIcon, {})
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassDropdownMenuContent, { align: "end", children: [
-          GLASS_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDropdownMenuItem, { onSelect: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassDropdownMenuContent, { align: "end", children: [
+          GLASS_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassDropdownMenuItem, { onSelect: () => {
             applyGlassPreset(preset.id);
             toaster.success(t("toast.preset", { name: t(PRESET_KEYS[preset.id]) }));
           }, children: t(PRESET_KEYS[preset.id]) }, preset.id)),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDropdownMenuSeparator, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDropdownMenuItem, { onSelect: handleRandomPreset, children: t("action.random") })
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassDropdownMenuSeparator, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassDropdownMenuItem, { onSelect: handleRandomPreset, children: t("action.random") })
         ] })
       ] })
     ] }),
-    settings2.accent === "custom" && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("form", { className: "lg-studio-custom-form", onSubmit: handleCustomAccent, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(Field, { name: "accent", className: "lg-studio-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(FieldLabel, { className: "lg-studio-field-label", children: t("accent.customLabel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    settings2.accent === "custom" && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("form", { className: "lg-studio-custom-form", onSubmit: handleCustomAccent, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(Field, { name: "accent", className: "lg-studio-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(FieldLabel, { className: "lg-studio-field-label", children: t("accent.customLabel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
           GlassInput,
           {
             name: "accent",
@@ -44940,25 +45199,25 @@ function SurfacePanel({ t, settings: settings2, colorScheme }) {
             required: true,
             clearable: false,
             size: "md",
-            start: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}),
+            start: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PaletteIcon, {}),
             className: "lg-studio-input"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassInputError, { match: "patternMismatch", children: t("accent.invalid") })
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassInputError, { match: "patternMismatch", children: t("accent.invalid") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassButton, { type: "submit", size: "md", children: t("accent.apply") })
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassButton, { type: "submit", size: "md", children: t("accent.apply") })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-actions", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassButtonGroup, { "aria-label": t("action.group"), size: "md", tempo: "quick", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassButtonGroupItem, { onClick: () => {
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-studio-actions", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassButtonGroup, { "aria-label": t("action.group"), size: "md", tempo: "quick", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassButtonGroupItem, { onClick: () => {
         void handleCopySettings();
       }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(CopyIcon, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(CopyIcon, {}),
         t("action.copy")
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassButtonGroupItem, { onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassButtonGroupItem, { onClick: () => {
         void handlePasteSettings();
       }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ClipboardIcon, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ClipboardIcon, {}),
         t("action.paste")
       ] })
     ] }) })
@@ -44968,8 +45227,8 @@ function ThemePanel({ t, settings: settings2, colorScheme, themePreference, setT
   const accent = getAccentHex(settings2);
   const nextTheme = colorScheme === "dark" ? "light" : "dark";
   const currentThemeKey = THEME_KEYS[colorScheme] ?? "theme.system";
-  const requested = (0, import_react43.useRef)(null);
-  const panel = (0, import_react43.useRef)(null);
+  const requested = (0, import_react44.useRef)(null);
+  const panel = (0, import_react44.useRef)(null);
   const switchTheme = (id, origin) => {
     const box = (origin ?? panel.current?.querySelector(".lg-studio-theme-trigger"))?.getBoundingClientRect();
     requested.current = id;
@@ -44981,39 +45240,39 @@ function ThemePanel({ t, settings: settings2, colorScheme, themePreference, setT
       work: Promise.resolve(),
       change: () => {
         if (requested.current === id) requested.current = null;
-        (0, import_react_dom14.flushSync)(() => setThemePreference(id));
+        (0, import_react_dom15.flushSync)(() => setThemePreference(id));
       }
     });
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { ref: panel, className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-row lg-studio-theme-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-label", children: t("theme.label") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenu, { tempo: "quick", surface: settings2.surface, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { ref: panel, className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-row lg-studio-theme-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-studio-label", children: t("theme.label") }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassMenu, { tempo: "quick", surface: settings2.surface, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(
           GlassMenuTrigger,
           {
             className: "lg-studio-theme-trigger",
             "aria-label": `${t("theme.label")}: ${t(currentThemeKey)}`,
             children: [
-              colorScheme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(MoonIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SunIcon, {}),
+              colorScheme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(MoonIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SunIcon, {}),
               t(currentThemeKey),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ChevronDownIcon, {})
+              /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ChevronDownIcon, {})
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassMenuContent, { align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenuRadioGroup, { value: colorScheme, onValueChange: (id) => switchTheme(id), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenuRadioItem, { value: "light", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SunIcon, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassMenuContent, { align: "end", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassMenuRadioGroup, { value: colorScheme, onValueChange: (id) => switchTheme(id), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassMenuRadioItem, { value: "light", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SunIcon, {}),
             t("theme.light")
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassMenuRadioItem, { value: "dark", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(MoonIcon, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassMenuRadioItem, { value: "dark", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(MoonIcon, {}),
             t("theme.dark")
           ] })
         ] }) })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-toggle-row", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-studio-toggle-row", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       Switch2,
       {
         label: t("theme.system"),
@@ -45027,7 +45286,7 @@ function ThemePanel({ t, settings: settings2, colorScheme, themePreference, setT
         size: "md"
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-row", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-studio-row", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       GlassButton,
       {
         size: "md",
@@ -45049,25 +45308,25 @@ function AboutPanel({ t, settings: settings2 }) {
     resetGlassSettings();
     toaster.success(t("toast.reset"));
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordion, { tempo: "quick", className: "lg-studio-accordion", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionList, { "aria-label": t("tab.about"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionItem, { value: "shortcuts", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionTrigger, { children: t("about.shortcuts") }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionContent, { children: t("about.shortcuts.body") })
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassAccordion, { tempo: "quick", className: "lg-studio-accordion", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassAccordionList, { "aria-label": t("tab.about"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassAccordionItem, { value: "shortcuts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionTrigger, { children: t("about.shortcuts") }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionContent, { children: t("about.shortcuts.body") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionItem, { value: "fallbacks", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionTrigger, { children: t("about.fallbacks") }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionContent, { children: t("about.fallbacks.body") })
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassAccordionItem, { value: "fallbacks", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionTrigger, { children: t("about.fallbacks") }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionContent, { children: t("about.fallbacks.body") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(GlassAccordionItem, { value: "storage", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionTrigger, { children: t("about.storage") }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionContent, { children: t("about.storage.body") })
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(GlassAccordionItem, { value: "storage", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionTrigger, { children: t("about.storage") }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionContent, { children: t("about.storage.body") })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassAccordionClose, { "aria-label": t("close"), className: "lg-studio-accordion-close" })
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassAccordionClose, { "aria-label": t("close"), className: "lg-studio-accordion-close" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(
       GlassCard,
       {
         className: "lg-studio-credit",
@@ -45075,16 +45334,16 @@ function AboutPanel({ t, settings: settings2 }) {
         tint: settings2.tint / 100,
         blur: settings2.blur,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-credit-mark", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(DropletIcon, {}) }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "lg-studio-credit-text", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-credit-name", children: t("about.credit") }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-studio-credit-meta", children: t("about.creditMeta") })
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-studio-credit-mark", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(DropletIcon, {}) }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("span", { className: "lg-studio-credit-text", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-studio-credit-name", children: t("about.credit") }),
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-studio-credit-meta", children: t("about.creditMeta") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassBadge, { className: "lg-studio-credit-badge", children: t("badge") })
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassBadge, { className: "lg-studio-credit-badge", children: t("badge") })
         ]
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       GlassSlideToConfirm,
       {
         size: "sm",
@@ -45105,24 +45364,24 @@ function StudioHost({ t, useTheme, setThemePreference }) {
   const settings2 = useGlassSettings();
   const colorScheme = useTheme((snapshot) => snapshot.active.colorScheme);
   const themePreference = useTheme((snapshot) => snapshot.preference);
-  const [tab, setTab] = (0, import_react43.useState)("surface");
-  (0, import_react43.useEffect)(() => installModalGlassRefresh(), []);
-  const tabItems = (0, import_react43.useMemo)(() => [
-    { value: "surface", label: t("tab.surface"), icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}) },
-    { value: "theme", label: t("tab.theme"), icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SunIcon, {}) },
-    { value: "about", label: t("tab.about"), icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(InfoIcon, {}) }
+  const [tab, setTab] = (0, import_react44.useState)("surface");
+  (0, import_react44.useEffect)(() => installModalGlassRefresh(), []);
+  const tabItems = (0, import_react44.useMemo)(() => [
+    { value: "surface", label: t("tab.surface"), icon: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PaletteIcon, {}) },
+    { value: "theme", label: t("tab.theme"), icon: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SunIcon, {}) },
+    { value: "about", label: t("tab.about"), icon: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(InfoIcon, {}) }
   ], [t]);
-  const searchLayers = (0, import_react43.useMemo)(() => [
+  const searchLayers = (0, import_react44.useMemo)(() => [
     {
       value: "surface",
       label: t("search.layer.surface"),
-      icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(LayersIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(LayersIcon, {}),
       items: GLASS_SURFACES.map((value) => ({ value, label: t(SURFACE_KEYS[value]) }))
     },
     {
       value: "accent",
       label: t("search.layer.accent"),
-      icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PaletteIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PaletteIcon, {}),
       items: GLASS_ACCENTS.map((value) => ({ value, label: t(ACCENT_KEYS[value]) }))
     }
   ], [t]);
@@ -45146,8 +45405,8 @@ function StudioHost({ t, useTheme, setThemePreference }) {
     colorScheme,
     themePreference
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(LiveGlass, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(LiveGlass, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       GlassDialog,
       {
         open,
@@ -45155,21 +45414,21 @@ function StudioHost({ t, useTheme, setThemePreference }) {
           if (next2) openGlassStudio();
           else closeGlassStudio();
         },
-        children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(
           GlassDialogContent,
           {
             className: "lg-studio-dialog lg-ui",
             tint: settings2.tint / 100,
             blur: settings2.blur,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-heading", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDialogTitle, { className: "lg-studio-title", children: t("title") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDialogDescription, { className: "lg-studio-subtitle", children: t("subtitle") })
+              /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-heading", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassDialogTitle, { className: "lg-studio-title", children: t("title") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassDialogDescription, { className: "lg-studio-subtitle", children: t("subtitle") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassDialogClose, { "aria-label": t("close"), className: "lg-studio-close", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(CloseIcon, {}) })
+                /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassDialogClose, { "aria-label": t("close"), className: "lg-studio-close", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(CloseIcon, {}) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
                 GlassSearch,
                 {
                   label: t("search.label"),
@@ -45183,7 +45442,7 @@ function StudioHost({ t, useTheme, setThemePreference }) {
                   className: "lg-studio-search"
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-body", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-studio-body", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
                 GlassTabBar,
                 {
                   "aria-label": t("tabbar"),
@@ -45194,36 +45453,37 @@ function StudioHost({ t, useTheme, setThemePreference }) {
                   tint: settings2.tint / 100,
                   blur: settings2.blur,
                   className: "lg-studio-tabbar",
-                  children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "lg-studio-panels", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassTabBarPanel, { value: "surface", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SurfacePanel, { ...panelProps }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassTabBarPanel, { value: "theme", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ThemePanel, { ...panelProps }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassTabBarPanel, { value: "about", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(AboutPanel, { ...panelProps }) })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "lg-studio-panels", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassTabBarPanel, { value: "surface", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SurfacePanel, { ...panelProps }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassTabBarPanel, { value: "theme", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ThemePanel, { ...panelProps }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassTabBarPanel, { value: "about", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(AboutPanel, { ...panelProps }) })
                   ] })
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "lg-studio-foot", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(GlassButton, { size: "md", pull: false, onClick: closeGlassStudio, children: t("done") }) })
+              /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "lg-studio-foot", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(GlassButton, { size: "md", pull: false, onClick: closeGlassStudio, children: t("done") }) })
             ]
           }
         )
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       ComposerButtonSkins,
       {
         surface: settings2.surface,
         tint: settings2.tint / 100
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       PluginAddMenuGlass,
       {
         surface: settings2.surface,
         tint: settings2.tint / 100
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PluginPageTabsGlass, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(WorkspaceViewGlass, { settings: settings2 }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PluginPageTabsGlass, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(WorkspaceDropdown, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ActionDropdowns, { settings: settings2 }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       ComposerGlassCard,
       {
         surface: settings2.surface,
@@ -45231,11 +45491,11 @@ function StudioHost({ t, useTheme, setThemePreference }) {
         blur: settings2.blur
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SettingsSwitchSkins, { theme: colorScheme, color: getAccentHex(settings2) }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(SettingsSelectSkins, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(AccountMenuSkins, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(AgentPresetMenuSkins, { surface: settings2.surface }),
-    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SettingsSwitchSkins, { theme: colorScheme, color: getAccentHex(settings2) }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SettingsSelectSkins, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(AccountMenuSkins, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(AgentPresetMenuSkins, { surface: settings2.surface }),
+    /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
       GlassToaster,
       {
         toaster,
@@ -45249,14 +45509,14 @@ function StudioHost({ t, useTheme, setThemePreference }) {
 }
 function NewSessionButton({ t, wide, children, startSession }) {
   const settings2 = useGlassSettings();
-  if (wide !== true || startSession === void 0) return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(import_jsx_runtime58.Fragment, { children });
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "lg-new-session-wide", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+  if (wide !== true || startSession === void 0) return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(import_jsx_runtime59.Fragment, { children });
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "lg-new-session-wide", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
     GlassButton,
     {
       size: "md",
       surface: settings2.surface,
       tint: settings2.tint / 100,
-      icon: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(PlusIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PlusIcon, {}),
       iconPosition: "start",
       pull: false,
       "aria-label": t("newSession"),
@@ -45269,13 +45529,13 @@ function NewSessionButton({ t, wide, children, startSession }) {
 }
 
 // src/client/studio.css
-var studio_default = "/* DSH gives every surface a superellipse corner; Liquid Glass UI's pills and\n   circles are authored for ordinary round corners. Keep its geometry intact. */\n:is([data-glass-host], [data-glass-popup], .lg-ui),\n:is([data-glass-host], [data-glass-popup], .lg-ui) *,\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::before,\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::after {\n  corner-shape: round;\n}\n\n.lg-studio-trigger {\n  display: flex;\n  min-inline-size: 0;\n}\n\n.lg-studio-trigger-wide {\n  flex: 1 1 auto;\n  padding-inline: 0.375rem;\n  padding-block-end: 0.25rem;\n}\n\n.lg-studio-trigger-rail {\n  align-items: center;\n  justify-content: center;\n}\n\n.lg-studio-trigger-button-wide {\n  inline-size: 100%;\n  justify-content: flex-start;\n  padding-inline: 0.75rem;\n}\n\n.lg-studio-trigger-button-rail {\n  inline-size: 2rem;\n  block-size: 2rem;\n  padding-inline: 0;\n}\n\n.lg-new-session-wide {\n  display: flex;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-new-session-button {\n  inline-size: 100%;\n  justify-content: center;\n}\n\n.lg-studio-dialog {\n  inline-size: min(48rem, calc(100vw - 2rem));\n  width: min(48rem, calc(100vw - 2rem));\n  max-block-size: calc(100dvh - 2rem);\n  padding: 1.375rem 1.375rem 0.875rem;\n  gap: 0.75rem;\n  border-radius: 2.3rem;\n}\n\n/* Harness keeps its modal masks out of the Windows caption strip. The UI SDK\n   backdrop covers the whole viewport, so dimming the page left the caption\n   buttons at the top right undimmed in a different colour. */\n[data-glass-skip][role='presentation'] {\n  inset-block-start: var(--dsh-frame-chrome-top, 0px) !important;\n}\n\n.lg-studio-head {\n  display: flex;\n  flex: none;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 1rem;\n}\n\n.lg-studio-heading {\n  min-inline-size: 0;\n}\n\n/* Inline settings use the same page rhythm as Harness's own Settings sections:\n   page title, group heading, then a list of settings inside a card. */\n.lg-settings-page {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  min-width: 0;\n  padding: 8px 0;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n}\n\n.lg-settings-page-title {\n  margin: 0 0 -4px;\n  font-size: 18px;\n  line-height: 28px;\n  font-weight: 500;\n}\n\n.lg-settings-group {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.lg-settings-group-title {\n  margin: 0;\n  font-size: 13px;\n  line-height: 22px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.lg-settings-card {\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke);\n  border-radius: var(--dsw-radius-xl);\n  background: transparent;\n}\n\n.lg-settings-card .lg-studio-stack {\n  gap: 0;\n  padding-block: 0;\n}\n\n.lg-settings-card .lg-studio-stack > * {\n  padding-block: 14px;\n}\n\n.lg-settings-card .lg-studio-stack > * + * {\n  border-block-start: 0.5px solid var(--dsw-alias-border-l2);\n}\n\n.lg-settings-card .lg-studio-label {\n  font-size: 14px;\n  line-height: 22px;\n  font-weight: 500;\n  letter-spacing: 0;\n  opacity: 1;\n}\n\n.lg-settings-card .lg-studio-help {\n  inline-size: 1.75rem;\n  block-size: 1.75rem;\n  min-inline-size: 1.75rem;\n}\n\n.lg-settings-card .lg-studio-help > svg {\n  inline-size: 0.9375rem;\n  block-size: 0.9375rem;\n}\n\n.lg-settings-card .lg-studio-theme-trigger {\n  block-size: 2.25rem;\n  height: 2.25rem;\n  font-size: 0.875rem;\n  padding-inline: 0.75rem;\n}\n\n.lg-settings-credit {\n  display: flex;\n  align-items: center;\n  gap: 0.75rem;\n  min-inline-size: 0;\n}\n\n.lg-settings-credit-mark {\n  display: inline-flex;\n  flex: none;\n  inline-size: 2.25rem;\n  block-size: 2.25rem;\n  align-items: center;\n  justify-content: center;\n  border-radius: 999px;\n  color: var(--dsh-lg-accent, #6e9bff);\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\n}\n\n.lg-settings-credit-mark > svg {\n  inline-size: 1.125rem;\n  block-size: 1.125rem;\n}\n\n.lg-settings-credit-copy {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n}\n\n.lg-settings-credit-name {\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n\n.lg-settings-credit-meta {\n  font-size: 0.75rem;\n  line-height: 1.35;\n  opacity: 0.65;\n}\n\n.lg-settings-reset-row {\n  justify-content: flex-end;\n}\n\n.lg-studio-credit-badge {\n  position: absolute;\n  inset-block-start: -0.7rem;\n  inset-inline-end: 0.875rem;\n  z-index: 2;\n  background: var(--dsh-lg-accent, #0a84ff);\n  color: var(--dsh-lg-accent-ink, #000000);\n}\n\n.lg-studio-title {\n  margin: 0;\n  font-family: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;\n  font-size: 1.4rem;\n  line-height: 1.1;\n  font-weight: 650;\n  letter-spacing: -0.015em;\n}\n\n.lg-studio-subtitle {\n  margin-block-start: 0.35rem;\n  margin-block-end: 0;\n  font-size: 0.8125rem;\n  line-height: 1.4;\n  opacity: 0.68;\n}\n\n.lg-studio-close {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-studio-close > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-studio-search {\n  flex: none;\n  inline-size: 100%;\n  max-inline-size: 100%;\n}\n\n.lg-studio-body {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-block-size: 0;\n}\n\n.lg-studio-tabbar {\n  order: 1;\n  align-self: center;\n  flex: none;\n  margin-block-start: 0.75rem;\n}\n\n.lg-studio-panels {\n  flex: 1 1 auto;\n  min-block-size: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding-block: 2px 0.5rem;\n  padding-inline: 0.375rem;\n  margin-inline: -0.375rem;\n}\n\n.lg-studio-panels > * {\n  outline: none;\n}\n\n.lg-studio-foot {\n  display: flex;\n  flex: none;\n  align-items: center;\n  justify-content: flex-end;\n}\n\n.lg-studio-foot > button {\n  min-inline-size: 5rem;\n}\n\n.lg-studio-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 1rem;\n  padding-block: 2px 0.375rem;\n}\n\n.lg-studio-block {\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n\n.lg-studio-block-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n  padding-inline: 0.125rem;\n}\n\n.lg-studio-label {\n  font-size: 0.8125rem;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n  opacity: 0.82;\n}\n\n.lg-studio-help {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-studio-help > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-studio-surface-tabs {\n  align-self: flex-start;\n}\n\n.lg-studio-range-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0.875rem 1.25rem;\n}\n\n.lg-studio-select-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: end;\n  gap: 0.75rem;\n}\n\n.lg-studio-select {\n  inline-size: 100%;\n  width: 100%;\n}\n\n.lg-studio-presets-trigger {\n  block-size: 3rem;\n  height: 3rem;\n  padding-inline: 1.25rem;\n  font-size: 0.9375rem;\n}\n\n.lg-studio-custom-form {\n  display: flex;\n  align-items: flex-end;\n  gap: 0.625rem;\n}\n\n.lg-studio-field {\n  position: relative;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-studio-field-label {\n  display: block;\n  margin-block-end: 0.375rem;\n  padding-inline: 0.125rem;\n  font-size: 0.8125rem;\n  font-weight: 600;\n  opacity: 0.82;\n}\n\n.lg-studio-input {\n  inline-size: 100%;\n  width: 100%;\n}\n\n.lg-studio-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.75rem;\n}\n\n.lg-studio-toggles {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n}\n\n.lg-studio-toggle-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  inline-size: 100%;\n  gap: 0.75rem;\n}\n\n.lg-studio-toggle-row > * {\n  inline-size: 100%;\n  justify-content: space-between;\n}\n\n.lg-studio-toggle-row label {\n  text-align: start;\n}\n\n.lg-studio-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.75rem;\n}\n\n.lg-studio-theme-row {\n  justify-content: space-between;\n}\n\n.lg-studio-theme-trigger {\n  block-size: 3rem;\n  height: 3rem;\n  font-size: 0.9375rem;\n}\n\n.lg-studio-accordion {\n  inline-size: 100%;\n}\n\n.lg-studio-accordion-close {\n  position: absolute;\n  inset-block-start: 0;\n  inset-inline-end: 0;\n  z-index: 10;\n}\n\n.lg-studio-credit {\n  display: flex;\n  position: relative;\n  align-items: center;\n  gap: 0.75rem;\n  inline-size: 100%;\n  padding: 0.875rem 1rem;\n  border-radius: 1.375rem;\n  overflow: visible;\n}\n\n.lg-studio-credit-mark {\n  display: inline-flex;\n  flex: none;\n  inline-size: 2.5rem;\n  block-size: 2.5rem;\n  align-items: center;\n  justify-content: center;\n  border-radius: 999px;\n  color: var(--dsh-lg-accent, #6e9bff);\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\n}\n\n.lg-studio-credit-mark > svg {\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n}\n\n.lg-studio-credit-text {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n}\n\n.lg-studio-credit-name {\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n\n.lg-studio-credit-meta {\n  font-size: 0.75rem;\n  line-height: 1.35;\n  opacity: 0.65;\n}\n\n.lg-studio-reset-track {\n  inline-size: 100%;\n}\n\n.lg-studio-reset-fill {\n  background: var(--dsh-lg-accent, #0a84ff);\n  color: var(--dsh-lg-accent-ink, #000000);\n}\n\n@media (max-width: 760px) {\n  .lg-studio-dialog {\n    inline-size: calc(100vw - 1.25rem);\n    width: calc(100vw - 1.25rem);\n    max-block-size: calc(100dvh - 1.25rem);\n    max-height: calc(100dvh - 1.25rem);\n    padding: 1.125rem 1rem 0.875rem;\n    border-radius: 2rem;\n  }\n\n  .lg-studio-range-grid,\n  .lg-studio-select-grid {\n    grid-template-columns: 1fr;\n  }\n\n  .lg-studio-custom-form {\n    flex-wrap: wrap;\n  }\n}\n\n/* Official GlassButton skins layered over Harness' own composer triggers. */\n.lg-glass-skin-slot {\n  z-index: 100;\n  pointer-events: auto;\n}\n\n.lg-glass-skin-button {\n  inline-size: 100%;\n  block-size: 100%;\n  padding: 0 !important;\n  gap: 0 !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n  border-radius: 999px !important;\n}\n\n.lg-glass-skin-primary {\n  background-color: var(--dsw-alias-button-info-fill, #2563eb) !important;\n  color: var(--dsw-alias-label-on-color, #ffffff) !important;\n}\n\n.lg-glass-skin-content {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.25rem;\n  min-inline-size: 0;\n  max-inline-size: 100%;\n  overflow: hidden;\n  white-space: nowrap;\n}\n\n.lg-glass-skin-content svg {\n  flex: none;\n}\n\n/* Official GlassTabs over the plugin page's header tabs. The native tablist\n   keeps its box and scrolling geometry; only the glass control is visible. */\n.lg-plugin-tabs {\n  z-index: 100;\n  display: flex;\n  align-items: flex-start;\n  pointer-events: auto;\n}\n\n.lg-plugin-tabs-control {\n  inline-size: 100%;\n  min-inline-size: 0;\n}\n\n.lg-plugin-tabs-control > [role='radio'] {\n  flex: 1 1 0;\n  min-inline-size: 0;\n  padding-inline: 0.5rem;\n}\n\n/* The plugin page's Add control: two separate glass pills and the official\n   GlassPopover for its secondary choices (the slot's create-plugin row). */\n.lg-add-plugin-skins {\n  z-index: 100;\n  display: flex;\n  align-items: center;\n  pointer-events: none;\n}\n\n.lg-add-plugin-primary {\n  position: relative;\n  flex: 1 1 auto;\n  min-inline-size: 0;\n  block-size: 100%;\n  pointer-events: auto;\n}\n\n.lg-add-plugin-more {\n  position: relative;\n  flex: none;\n  block-size: 100%;\n  pointer-events: auto;\n}\n\n.lg-add-plugin-trigger svg {\n  inline-size: 12px;\n  block-size: 12px;\n}\n\n.lg-add-plugin-popover {\n  inline-size: min(20rem, calc(100vw - 1rem));\n  padding: 0.375rem !important;\n  border-radius: 1.5rem !important;\n}\n\n.lg-add-plugin-menu {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-inline-size: 0;\n}\n\n.lg-add-plugin-menu [role='menuitem'] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  inline-size: 100%;\n  block-size: auto;\n  min-block-size: 72px;\n  box-sizing: border-box;\n  padding: 6px 12px;\n  border: 0;\n  border-radius: 14px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  text-align: start;\n  cursor: pointer;\n}\n\n.lg-add-plugin-menu [role='menuitem']:hover:not(:disabled),\n.lg-add-plugin-menu [role='menuitem']:focus-visible:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n  outline: none;\n}\n\n.lg-add-plugin-menu [role='menuitem']:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n.lg-add-plugin-item-icon {\n  display: inline-flex;\n  flex: none;\n  inline-size: 14px;\n  block-size: 14px;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-menu-icon, var(--dsw-alias-label-tertiary, #777777));\n}\n\n.lg-add-plugin-item-icon svg {\n  inline-size: 14px;\n  block-size: 14px;\n}\n\n.lg-add-plugin-item-copy {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-inline-size: 0;\n  white-space: normal;\n}\n\n.lg-add-plugin-item-description {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.lg-switch-skin-slot {\n  position: absolute;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  pointer-events: auto;\n}\n\n.lg-switch-skin-slot > div {\n  gap: 0 !important;\n}\n\n.lg-switch-skin-slot [data-slot='switch'] {\n  appearance: none;\n  margin: 0;\n  padding: 0;\n  border: 0 !important;\n  background: transparent !important;\n  box-shadow: none !important;\n  color: inherit;\n  font: inherit;\n  corner-shape: round;\n}\n\n.lg-switch-skin-slot [data-slot='switch'] * {\n  corner-shape: round;\n}\n\n.lg-switch-skin-slot label {\n  display: none !important;\n}\n\n.lg-settings-select-slot {\n  position: absolute;\n  z-index: 1;\n  pointer-events: auto;\n}\n\n.lg-settings-select {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  gap: 0 !important;\n}\n\n.lg-settings-select > div:first-child {\n  display: none !important;\n}\n\n.lg-settings-select > button {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  padding-inline: 0.625rem !important;\n  gap: 0.375rem !important;\n  border-radius: 999px !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-settings-select-content {\n  min-inline-size: min(11.5rem, calc(100vw - 1.5rem));\n}\n\n/* Keep the replacement inside Harness' own footer so its display, clipping\n   and drawer transitions apply to the account button, including DevTools resize. */\n:has(> button[data-signed-out] + .lg-account-menu-anchor) {\n  position: relative;\n}\nbutton[data-signed-out]:has(+ .lg-account-menu-anchor) {\n  opacity: 0 !important;\n  pointer-events: none !important;\n}\n.lg-account-menu-anchor {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  pointer-events: auto;\n}\nbutton[data-signed-out][data-collapsed='true'] + .lg-account-menu-anchor {\n  width: 36px;\n}\n\n.lg-account-menu-trigger {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  min-inline-size: 0 !important;\n  justify-content: flex-start !important;\n  gap: 0 !important;\n  padding: 0 0.75rem !important;\n  font-size: 0.875rem !important;\n  font-weight: 400 !important;\n  text-align: start;\n}\n\n.lg-account-trigger-content {\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n  inline-size: 100%;\n  min-inline-size: 0;\n}\n\n.lg-account-menu-trigger-compact {\n  justify-content: center !important;\n  padding: 0 !important;\n}\n\n.lg-account-menu {\n  min-inline-size: 190px;\n}\n\n.lg-preset-menu-anchor {\n  position: fixed;\n  z-index: 900;\n}\n\n.lg-preset-menu-trigger {\n  inline-size: 100% !important;\n  block-size: 100% !important;\n  min-inline-size: 0 !important;\n  justify-content: flex-start !important;\n  gap: 0 !important;\n  /* Mirror the native chip's geometry (8px padding, 4px gaps, 14px\n     chevron) and drop the transparent 1px layout border so the measured\n     width is not spent twice. The label can then truncate without pushing\n     either icon into the edge of the pill. */\n  padding: 0 0.5rem !important;\n  border-width: 0 !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-preset-menu-trigger > span {\n  flex: 1 1 0;\n  min-inline-size: 0;\n}\n\n.lg-preset-trigger-content {\n  display: flex;\n  align-items: center;\n  gap: 0.25rem;\n  min-inline-size: 0;\n  inline-size: 100%;\n}\n\n.lg-preset-trigger-content > svg:first-child {\n  inline-size: 1rem !important;\n  block-size: 1rem !important;\n}\n\n.lg-preset-trigger-content > svg:last-child {\n  inline-size: 0.875rem !important;\n  block-size: 0.875rem !important;\n}\n\n.lg-preset-trigger-content > span {\n  flex: 0 1 auto;\n  min-inline-size: 0;\n}\n\n.lg-preset-menu {\n  inline-size: min(22rem, calc(100vw - 1.5rem));\n  max-block-size: min(32rem, 65dvh);\n  overflow-y: auto;\n  padding: 4px;\n}\n\n.lg-preset-menu [role='menuitemradio'] {\n  block-size: auto !important;\n  min-block-size: 2.5rem;\n  align-items: flex-start !important;\n  padding-block: 0.5rem !important;\n  white-space: normal !important;\n}\n\n.lg-preset-item {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n  padding-block: 0.25rem;\n}\n\n.lg-preset-item-name {\n  font-size: 0.875rem;\n  font-weight: 500;\n}\n\n.lg-preset-item-description {\n  font-size: 0.75rem;\n  line-height: 1.45;\n  opacity: 0.68;\n  white-space: normal;\n}\n\n.lg-model-seat {\n  display: inline-flex;\n  align-items: center;\n  min-inline-size: 0;\n}\n\n.lg-permission-seat {\n  display: inline-flex;\n  align-items: center;\n  min-inline-size: 0;\n}\n\n.lg-model-trigger,\n.lg-permission-trigger {\n  block-size: 2rem !important;\n  padding-inline: 0.625rem !important;\n  gap: 0.375rem !important;\n  border-radius: 999px !important;\n  font-size: 0.8125rem !important;\n  font-weight: 400 !important;\n}\n\n.lg-model-trigger-label {\n  max-inline-size: 12rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-native-shield {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n}\n.lg-permission-trigger .lg-native-shield svg,\n.lg-permission-menu [data-glass-item] .lg-native-shield svg {\n  inline-size: 16px;\n  block-size: 16px;\n}\n:is(.lg-permission-trigger, .lg-model-trigger) .lg-native-chevron {\n  width: 12px;\n  height: 12px;\n}\n:is(.lg-permission-trigger, .lg-model-trigger)[aria-expanded='true'] .lg-native-chevron {\n  transform: rotate(180deg);\n}\n\n.lg-permission-trigger-label {\n  max-inline-size: 8rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-permission-menu {\n  inline-size: min(18rem, calc(100vw - 1.5rem));\n  max-block-size: min(28rem, 60dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-permission-menu [role='menuitemradio'] {\n  block-size: auto;\n  min-block-size: 2.5rem;\n  padding-block: 0.45rem;\n  white-space: normal;\n}\n\n.lg-permission-option {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-inline-size: 0;\n  white-space: normal;\n}\n\n.lg-permission-option-description {\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  font-weight: 400;\n  line-height: 1.1rem;\n  white-space: normal;\n}\n\n.lg-permission-dialog {\n  inline-size: min(30rem, calc(100vw - 2rem));\n}\n\n.lg-signout-dialog {\n  inline-size: min(30rem, calc(100vw - 2rem));\n}\n\n.lg-signout-head {\n  display: flex;\n  flex: none;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 1rem;\n}\n\n.lg-signout-close {\n  flex: none;\n  inline-size: 3rem;\n  padding-inline: 0;\n  justify-content: center;\n}\n\n.lg-signout-close > svg {\n  inline-size: 1rem;\n  block-size: 1rem;\n}\n\n.lg-signout-error {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary, #b42318);\n  font-size: 0.8125rem;\n  line-height: 1.25rem;\n}\n\n.lg-model-trigger-effort {\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n}\n\n.lg-model-menu {\n  inline-size: min(17rem, calc(100vw - 1.5rem));\n  max-block-size: min(28rem, 60dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-model-submenu {\n  inline-size: min(16rem, calc(100vw - 1.5rem));\n  max-block-size: min(22rem, 55dvh);\n  overflow-y: auto;\n  padding: 4px;\n  font-size: 0.8125rem;\n}\n\n.lg-model-menu [data-glass-item],\n.lg-model-submenu [data-glass-item],\n.lg-permission-menu [data-glass-item] {\n  block-size: 2.125rem;\n  padding-inline: 0.625rem;\n  gap: 0.375rem;\n  border-radius: 0.875rem;\n  font-size: 0.8125rem;\n}\n\n.lg-model-menu [data-glass-item] svg,\n.lg-model-submenu [data-glass-item] svg,\n.lg-permission-menu [data-glass-item] svg {\n  inline-size: 0.75rem;\n  block-size: 0.75rem;\n}\n\n.lg-model-sub-value {\n  margin-inline-start: auto;\n  max-inline-size: 9rem;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  font-weight: 400;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-model-sub-value + svg {\n  margin-inline-start: 0.25rem !important;\n}\n\n.lg-model-error {\n  color: var(--dsw-alias-state-error-primary, #b42318) !important;\n  padding: 0.5rem 0.875rem;\n  font-size: 0.75rem;\n  line-height: 1.1rem;\n  white-space: normal;\n}\n\n.lg-model-empty {\n  padding: 0.625rem 0.875rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.8125rem;\n}\n\n.lg-model-pane-title {\n  padding: 0.5rem 0.875rem 0.25rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.6875rem;\n  font-weight: 500;\n  line-height: 1rem;\n}\n\n.lg-model-team-pane {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n\n.lg-model-team-help {\n  margin: 0;\n  padding: 0.15rem 0.875rem 0.6rem;\n  color: var(--dsw-alias-label-tertiary, #777777);\n  font-size: 0.75rem;\n  line-height: 1.15rem;\n  white-space: normal;\n}\n\n/* Compact command menu: same DSH candidate model, rendered as a GlassCard. */\n.lg-command-menu-shell {\n  position: absolute;\n  bottom: calc(100% + 8px);\n  left: 0;\n  z-index: 100;\n  inline-size: 100%;\n  max-block-size: min(400px, 55dvh);\n  display: flex;\n  transform-origin: bottom left;\n  animation: lg-command-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@keyframes lg-command-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .lg-command-menu-shell {\n    animation: none;\n  }\n}\n\n.lg-command-menu {\n  display: flex;\n  flex-direction: column;\n  inline-size: 100%;\n  min-block-size: 0;\n  max-block-size: min(400px, 55dvh);\n  overflow: hidden;\n  padding: 0.375rem;\n  border-radius: 1.5rem !important;\n  box-sizing: border-box;\n  font-size: 0.8125rem;\n}\n\n.lg-command-menu > [data-glass-list] {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-block-size: 0;\n}\n\n.lg-command-anchor {\n  position: absolute;\n  top: 0;\n  left: 0;\n  inline-size: 36px;\n  block-size: 36px;\n  min-inline-size: 0;\n  padding: 0 !important;\n  border: 0 !important;\n  border-radius: 999px !important;\n  pointer-events: none;\n}\n\n/* Session/workspace context menus use the official GlassMenu instead of the\n   popup rendered by Harness's own context-menu plugin. */\nhtml[data-lg-context-menu] [data-menu-material] {\n  visibility: hidden !important;\n  pointer-events: none !important;\n}\n\n.lg-context-anchor {\n  position: fixed;\n  z-index: 1700;\n  inline-size: 0;\n  block-size: 0;\n}\n\n/* The hidden GlassMenu trigger is only the origin of the glass motion; its\n   circular glass body must not stay behind on the page after the menu opens. */\n.lg-context-anchor .lg-command-anchor {\n  inline-size: 2px !important;\n  block-size: 2px !important;\n  opacity: 0;\n}\n\n.lg-context-menu,\n.lg-context-submenu {\n  min-inline-size: 13.5rem;\n  max-inline-size: 20rem;\n  padding: 4px !important;\n}\n\n.lg-context-menu [role='menuitem'],\n.lg-context-submenu [role='menuitem'] {\n  block-size: auto !important;\n  min-block-size: 0 !important;\n  padding: 6px 8px !important;\n  font-size: 13px !important;\n  line-height: 20px !important;\n  gap: 6px !important;\n  border-radius: 10px !important;\n}\n\n.lg-context-menu[data-lg-kind='image'] {\n  min-inline-size: 10rem;\n  max-block-size: min(26rem, 85vh);\n  overflow-y: auto;\n}\n\n.lg-context-item-content {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-inline-size: 0;\n}\n\n.lg-context-icon {\n  display: inline-flex;\n  flex: none;\n  inline-size: 16px;\n  block-size: 16px;\n  align-items: center;\n  justify-content: center;\n}\n\n.lg-context-icon svg {\n  inline-size: 16px;\n  block-size: 16px;\n}\n\n.lg-context-icon img {\n  display: block;\n  inline-size: 14px;\n  block-size: 14px;\n  border-radius: 3px;\n  object-fit: contain;\n}\n\n.lg-context-item-danger {\n  color: var(--dsw-alias-error-fill, #d33c36) !important;\n}\n\n.lg-command-viewport {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  gap: 0.125rem;\n  min-block-size: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 0.125rem;\n}\n\n.lg-command-group-title,\n.lg-command-section-title {\n  padding: 0.5rem 0.625rem 0.25rem;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.6875rem;\n  font-weight: 500;\n  line-height: 1rem;\n}\n\n.lg-command-item {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n  inline-size: 100%;\n  min-block-size: 2.5rem;\n  padding: 0.5rem 0.625rem;\n  border: 0;\n  border-radius: 0.875rem;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, #202020);\n  font: inherit;\n  font-size: 0.8125rem;\n  line-height: 1.25rem;\n  text-align: left;\n  cursor: pointer;\n}\n\n.lg-command-item[data-active] {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n}\n\n.lg-command-item[aria-selected='true'] {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\n}\n\n.lg-command-item-icon {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  inline-size: 1.125rem;\n  block-size: 1.125rem;\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\n}\n\n.lg-command-item-icon svg {\n  inline-size: 0.875rem;\n  block-size: 0.875rem;\n}\n\n.lg-command-item-name {\n  flex: none;\n  max-inline-size: 48%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-item-alias {\n  flex: none;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.75rem;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-item-description {\n  flex: 1;\n  min-inline-size: 0;\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary, #858585);\n  font-size: 0.75rem;\n  text-align: right;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.lg-command-drill {\n  display: inline-grid;\n  flex: none;\n  place-items: center;\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n  margin-inline-start: auto;\n  border-radius: 999px;\n  color: var(--dsw-alias-label-tertiary, #858585);\n}\n\n.lg-command-item[aria-selected='true'] .lg-command-drill {\n  color: var(--dsw-alias-label-primary, #202020);\n}\n\n.lg-command-crumbs {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.125rem;\n  padding: 0.125rem 0.25rem 0.375rem;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));\n  margin-bottom: 0.125rem;\n}\n\n.lg-command-crumb {\n  padding: 0.125rem 0.3125rem;\n  border: 0;\n  border-radius: 0.5rem;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\n  font: inherit;\n  font-size: 0.75rem;\n  cursor: pointer;\n}\n\n.lg-command-crumb:disabled {\n  color: var(--dsw-alias-label-primary, #202020);\n  cursor: default;\n}\n\n.lg-command-crumb-separator {\n  display: inline-flex;\n  align-items: center;\n  color: var(--dsw-alias-label-tertiary, #858585);\n}\n\n.lg-command-crumb-separator svg,\n.lg-command-drill svg {\n  inline-size: 0.8125rem;\n  block-size: 0.8125rem;\n}\n\n.lg-command-skeleton {\n  display: flex;\n  align-items: center;\n  block-size: 2.375rem;\n  padding: 0.5rem 0.625rem;\n  box-sizing: border-box;\n}\n\n.lg-command-skeleton span {\n  block-size: 1.125rem;\n  border-radius: 0.375rem;\n  background: var(--dsw-alias-bg-skeleton, rgba(127, 127, 127, 0.16));\n  opacity: 0.7;\n}\n\n/* Electron paints the caption buttons outside the DOM snapshot. Expose the\n   new title bar at the same time, without cutting the moving wave's own path. */\nhtml[data-windows-titlebar]:not([data-fullscreen]) {\n  --lg-caption-height: var(--dsh-windows-titlebar-height, var(--dsh-frame-chrome-top, 40px));\n}\nhtml[data-windows-titlebar][data-sweep]::view-transition-old(root),\nhtml[data-windows-titlebar][data-sweep]::view-transition-group(sweep-band),\nhtml[data-windows-titlebar] [data-sweep-band] {\n  mask-image: linear-gradient(transparent var(--lg-caption-height, 0px), black var(--lg-caption-height, 0px));\n}\n";
+var studio_default = "/* DSH gives every surface a superellipse corner; Liquid Glass UI's pills and\r\n   circles are authored for ordinary round corners. Keep its geometry intact. */\r\n:is([data-glass-host], [data-glass-popup], .lg-ui),\r\n:is([data-glass-host], [data-glass-popup], .lg-ui) *,\r\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::before,\r\n:is([data-glass-host], [data-glass-popup], .lg-ui) *::after {\r\n  corner-shape: round;\r\n}\r\n\r\n.lg-studio-trigger {\r\n  display: flex;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-studio-trigger-wide {\r\n  flex: 1 1 auto;\r\n  padding-inline: 0.375rem;\r\n  padding-block-end: 0.25rem;\r\n}\r\n\r\n.lg-studio-trigger-rail {\r\n  align-items: center;\r\n  justify-content: center;\r\n}\r\n\r\n.lg-studio-trigger-button-wide {\r\n  inline-size: 100%;\r\n  justify-content: flex-start;\r\n  padding-inline: 0.75rem;\r\n}\r\n\r\n.lg-studio-trigger-button-rail {\r\n  inline-size: 2rem;\r\n  block-size: 2rem;\r\n  padding-inline: 0;\r\n}\r\n\r\n.lg-new-session-wide {\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-new-session-button {\r\n  inline-size: 100%;\r\n  justify-content: center;\r\n}\r\n\r\n.lg-studio-dialog {\r\n  inline-size: min(48rem, calc(100vw - 2rem));\r\n  width: min(48rem, calc(100vw - 2rem));\r\n  max-block-size: calc(100dvh - 2rem);\r\n  padding: 1.375rem 1.375rem 0.875rem;\r\n  gap: 0.75rem;\r\n  border-radius: 2.3rem;\r\n}\r\n\r\n/* Harness keeps its modal masks out of the Windows caption strip. The UI SDK\r\n   backdrop covers the whole viewport, so dimming the page left the caption\r\n   buttons at the top right undimmed in a different colour. */\r\n[data-glass-skip][role='presentation'] {\r\n  inset-block-start: var(--dsh-frame-chrome-top, 0px) !important;\r\n}\r\n\r\n.lg-studio-head {\r\n  display: flex;\r\n  flex: none;\r\n  align-items: flex-start;\r\n  justify-content: space-between;\r\n  gap: 1rem;\r\n}\r\n\r\n.lg-studio-heading {\r\n  min-inline-size: 0;\r\n}\r\n\r\n/* Inline settings use the same page rhythm as Harness's own Settings sections:\r\n   page title, group heading, then a list of settings inside a card. */\r\n.lg-settings-page {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 28px;\r\n  width: 100%;\r\n  min-width: 0;\r\n  padding: 8px 0;\r\n  box-sizing: border-box;\r\n  color: var(--dsw-alias-label-primary);\r\n}\r\n\r\n.lg-settings-page-title {\r\n  margin: 0 0 -4px;\r\n  font-size: 18px;\r\n  line-height: 28px;\r\n  font-weight: 500;\r\n}\r\n\r\n.lg-settings-group {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 10px;\r\n  min-width: 0;\r\n}\r\n\r\n.lg-settings-group-title {\r\n  margin: 0;\r\n  font-size: 13px;\r\n  line-height: 22px;\r\n  font-weight: 500;\r\n  color: var(--dsw-alias-label-primary);\r\n}\r\n\r\n.lg-settings-card {\r\n  min-width: 0;\r\n  padding: 0 16px;\r\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke);\r\n  border-radius: var(--dsw-radius-xl);\r\n  background: transparent;\r\n}\r\n\r\n.lg-settings-card .lg-studio-stack {\r\n  gap: 0;\r\n  padding-block: 0;\r\n}\r\n\r\n.lg-settings-card .lg-studio-stack > * {\r\n  padding-block: 14px;\r\n}\r\n\r\n.lg-settings-card .lg-studio-stack > * + * {\r\n  border-block-start: 0.5px solid var(--dsw-alias-border-l2);\r\n}\r\n\r\n.lg-settings-card .lg-studio-label {\r\n  font-size: 14px;\r\n  line-height: 22px;\r\n  font-weight: 500;\r\n  letter-spacing: 0;\r\n  opacity: 1;\r\n}\r\n\r\n.lg-settings-card .lg-studio-help {\r\n  inline-size: 1.75rem;\r\n  block-size: 1.75rem;\r\n  min-inline-size: 1.75rem;\r\n}\r\n\r\n.lg-settings-card .lg-studio-help > svg {\r\n  inline-size: 0.9375rem;\r\n  block-size: 0.9375rem;\r\n}\r\n\r\n.lg-settings-card .lg-studio-theme-trigger {\r\n  block-size: 2.25rem;\r\n  height: 2.25rem;\r\n  font-size: 0.875rem;\r\n  padding-inline: 0.75rem;\r\n}\r\n\r\n.lg-settings-credit {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.75rem;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-settings-credit-mark {\r\n  display: inline-flex;\r\n  flex: none;\r\n  inline-size: 2.25rem;\r\n  block-size: 2.25rem;\r\n  align-items: center;\r\n  justify-content: center;\r\n  border-radius: 999px;\r\n  color: var(--dsh-lg-accent, #6e9bff);\r\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\r\n}\r\n\r\n.lg-settings-credit-mark > svg {\r\n  inline-size: 1.125rem;\r\n  block-size: 1.125rem;\r\n}\r\n\r\n.lg-settings-credit-copy {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.125rem;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-settings-credit-name {\r\n  font-size: 0.875rem;\r\n  font-weight: 600;\r\n}\r\n\r\n.lg-settings-credit-meta {\r\n  font-size: 0.75rem;\r\n  line-height: 1.35;\r\n  opacity: 0.65;\r\n}\r\n\r\n.lg-settings-reset-row {\r\n  justify-content: flex-end;\r\n}\r\n\r\n.lg-studio-credit-badge {\r\n  position: absolute;\r\n  inset-block-start: -0.7rem;\r\n  inset-inline-end: 0.875rem;\r\n  z-index: 2;\r\n  background: var(--dsh-lg-accent, #0a84ff);\r\n  color: var(--dsh-lg-accent-ink, #000000);\r\n}\r\n\r\n.lg-studio-title {\r\n  margin: 0;\r\n  font-family: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;\r\n  font-size: 1.4rem;\r\n  line-height: 1.1;\r\n  font-weight: 650;\r\n  letter-spacing: -0.015em;\r\n}\r\n\r\n.lg-studio-subtitle {\r\n  margin-block-start: 0.35rem;\r\n  margin-block-end: 0;\r\n  font-size: 0.8125rem;\r\n  line-height: 1.4;\r\n  opacity: 0.68;\r\n}\r\n\r\n.lg-studio-close {\r\n  flex: none;\r\n  inline-size: 3rem;\r\n  padding-inline: 0;\r\n  justify-content: center;\r\n}\r\n\r\n.lg-studio-close > svg {\r\n  inline-size: 1rem;\r\n  block-size: 1rem;\r\n}\r\n\r\n.lg-studio-search {\r\n  flex: none;\r\n  inline-size: 100%;\r\n  max-inline-size: 100%;\r\n}\r\n\r\n.lg-studio-body {\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  flex-direction: column;\r\n  min-block-size: 0;\r\n}\r\n\r\n.lg-studio-tabbar {\r\n  order: 1;\r\n  align-self: center;\r\n  flex: none;\r\n  margin-block-start: 0.75rem;\r\n}\r\n\r\n.lg-studio-panels {\r\n  flex: 1 1 auto;\r\n  min-block-size: 0;\r\n  overflow-x: hidden;\r\n  overflow-y: auto;\r\n  overscroll-behavior: contain;\r\n  padding-block: 2px 0.5rem;\r\n  padding-inline: 0.375rem;\r\n  margin-inline: -0.375rem;\r\n}\r\n\r\n.lg-studio-panels > * {\r\n  outline: none;\r\n}\r\n\r\n.lg-studio-foot {\r\n  display: flex;\r\n  flex: none;\r\n  align-items: center;\r\n  justify-content: flex-end;\r\n}\r\n\r\n.lg-studio-foot > button {\r\n  min-inline-size: 5rem;\r\n}\r\n\r\n.lg-studio-stack {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 1rem;\r\n  padding-block: 2px 0.375rem;\r\n}\r\n\r\n.lg-studio-block {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.625rem;\r\n}\r\n\r\n.lg-studio-block-head {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 0.75rem;\r\n  padding-inline: 0.125rem;\r\n}\r\n\r\n.lg-studio-label {\r\n  font-size: 0.8125rem;\r\n  font-weight: 600;\r\n  letter-spacing: 0.01em;\r\n  opacity: 0.82;\r\n}\r\n\r\n.lg-studio-help {\r\n  flex: none;\r\n  inline-size: 3rem;\r\n  padding-inline: 0;\r\n  justify-content: center;\r\n}\r\n\r\n.lg-studio-help > svg {\r\n  inline-size: 1rem;\r\n  block-size: 1rem;\r\n}\r\n\r\n.lg-studio-surface-tabs {\r\n  align-self: flex-start;\r\n}\r\n\r\n.lg-studio-range-grid {\r\n  display: grid;\r\n  grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  gap: 0.875rem 1.25rem;\r\n}\r\n\r\n.lg-studio-select-grid {\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  align-items: end;\r\n  gap: 0.75rem;\r\n}\r\n\r\n.lg-studio-select {\r\n  inline-size: 100%;\r\n  width: 100%;\r\n}\r\n\r\n.lg-studio-presets-trigger {\r\n  block-size: 3rem;\r\n  height: 3rem;\r\n  padding-inline: 1.25rem;\r\n  font-size: 0.9375rem;\r\n}\r\n\r\n.lg-studio-custom-form {\r\n  display: flex;\r\n  align-items: flex-end;\r\n  gap: 0.625rem;\r\n}\r\n\r\n.lg-studio-field {\r\n  position: relative;\r\n  flex: 1 1 auto;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-studio-field-label {\r\n  display: block;\r\n  margin-block-end: 0.375rem;\r\n  padding-inline: 0.125rem;\r\n  font-size: 0.8125rem;\r\n  font-weight: 600;\r\n  opacity: 0.82;\r\n}\r\n\r\n.lg-studio-input {\r\n  inline-size: 100%;\r\n  width: 100%;\r\n}\r\n\r\n.lg-studio-actions {\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 0.75rem;\r\n}\r\n\r\n.lg-studio-toggles {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.875rem;\r\n}\r\n\r\n.lg-studio-toggle-row {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  inline-size: 100%;\r\n  gap: 0.75rem;\r\n}\r\n\r\n.lg-studio-toggle-row > * {\r\n  inline-size: 100%;\r\n  justify-content: space-between;\r\n}\r\n\r\n.lg-studio-toggle-row label {\r\n  text-align: start;\r\n}\r\n\r\n.lg-studio-row {\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 0.75rem;\r\n}\r\n\r\n.lg-studio-theme-row {\r\n  justify-content: space-between;\r\n}\r\n\r\n.lg-studio-theme-trigger {\r\n  block-size: 3rem;\r\n  height: 3rem;\r\n  font-size: 0.9375rem;\r\n}\r\n\r\n.lg-studio-accordion {\r\n  inline-size: 100%;\r\n}\r\n\r\n.lg-studio-accordion-close {\r\n  position: absolute;\r\n  inset-block-start: 0;\r\n  inset-inline-end: 0;\r\n  z-index: 10;\r\n}\r\n\r\n.lg-studio-credit {\r\n  display: flex;\r\n  position: relative;\r\n  align-items: center;\r\n  gap: 0.75rem;\r\n  inline-size: 100%;\r\n  padding: 0.875rem 1rem;\r\n  border-radius: 1.375rem;\r\n  overflow: visible;\r\n}\r\n\r\n.lg-studio-credit-mark {\r\n  display: inline-flex;\r\n  flex: none;\r\n  inline-size: 2.5rem;\r\n  block-size: 2.5rem;\r\n  align-items: center;\r\n  justify-content: center;\r\n  border-radius: 999px;\r\n  color: var(--dsh-lg-accent, #6e9bff);\r\n  background: color-mix(in srgb, var(--dsh-lg-accent, #6e9bff) 16%, transparent);\r\n}\r\n\r\n.lg-studio-credit-mark > svg {\r\n  inline-size: 1.25rem;\r\n  block-size: 1.25rem;\r\n}\r\n\r\n.lg-studio-credit-text {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.125rem;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-studio-credit-name {\r\n  font-size: 0.875rem;\r\n  font-weight: 600;\r\n}\r\n\r\n.lg-studio-credit-meta {\r\n  font-size: 0.75rem;\r\n  line-height: 1.35;\r\n  opacity: 0.65;\r\n}\r\n\r\n.lg-studio-reset-track {\r\n  inline-size: 100%;\r\n}\r\n\r\n.lg-studio-reset-fill {\r\n  background: var(--dsh-lg-accent, #0a84ff);\r\n  color: var(--dsh-lg-accent-ink, #000000);\r\n}\r\n\r\n@media (max-width: 760px) {\r\n  .lg-studio-dialog {\r\n    inline-size: calc(100vw - 1.25rem);\r\n    width: calc(100vw - 1.25rem);\r\n    max-block-size: calc(100dvh - 1.25rem);\r\n    max-height: calc(100dvh - 1.25rem);\r\n    padding: 1.125rem 1rem 0.875rem;\r\n    border-radius: 2rem;\r\n  }\r\n\r\n  .lg-studio-range-grid,\r\n  .lg-studio-select-grid {\r\n    grid-template-columns: 1fr;\r\n  }\r\n\r\n  .lg-studio-custom-form {\r\n    flex-wrap: wrap;\r\n  }\r\n}\r\n\r\n/* Official GlassButton skins layered over Harness' own composer triggers. */\r\n.lg-glass-skin-slot {\r\n  z-index: 100;\r\n  pointer-events: auto;\r\n}\r\n\r\n.lg-glass-skin-button {\r\n  inline-size: 100%;\r\n  block-size: 100%;\r\n  padding: 0 !important;\r\n  gap: 0 !important;\r\n  font-size: 0.8125rem !important;\r\n  font-weight: 400 !important;\r\n  border-radius: 999px !important;\r\n}\r\n\r\n.lg-glass-skin-primary {\r\n  background-color: var(--dsw-alias-button-info-fill, #2563eb) !important;\r\n  color: var(--dsw-alias-label-on-color, #ffffff) !important;\r\n}\r\n\r\n.lg-glass-skin-content {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 0.25rem;\r\n  min-inline-size: 0;\r\n  max-inline-size: 100%;\r\n  overflow: hidden;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-glass-skin-content svg {\r\n  flex: none;\r\n}\r\n\r\n/* Official GlassTabs over the plugin page's header tabs. The native tablist\r\n   keeps its box and scrolling geometry; only the glass control is visible. */\r\n.lg-plugin-tabs {\r\n  z-index: 100;\r\n  display: flex;\r\n  align-items: flex-start;\r\n  pointer-events: auto;\r\n}\r\n\r\n.lg-plugin-tabs-control {\r\n  inline-size: 100%;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-plugin-tabs-control > [role='radio'] {\r\n  flex: 1 1 0;\r\n  min-inline-size: 0;\r\n  padding-inline: 0.5rem;\r\n}\r\n\r\n/* The plugin page's Add control: two separate glass pills and the official\r\n   GlassPopover for its secondary choices (the slot's create-plugin row). */\r\n.lg-add-plugin-skins {\r\n  z-index: 100;\r\n  display: flex;\r\n  align-items: center;\r\n  pointer-events: none;\r\n}\r\n\r\n.lg-add-plugin-primary {\r\n  position: relative;\r\n  flex: 1 1 auto;\r\n  min-inline-size: 0;\r\n  block-size: 100%;\r\n  pointer-events: auto;\r\n}\r\n\r\n.lg-add-plugin-more {\r\n  position: relative;\r\n  flex: none;\r\n  block-size: 100%;\r\n  pointer-events: auto;\r\n}\r\n\r\n.lg-add-plugin-trigger svg {\r\n  inline-size: 12px;\r\n  block-size: 12px;\r\n}\r\n\r\n.lg-add-plugin-popover {\r\n  inline-size: min(20rem, calc(100vw - 1rem));\r\n  padding: 0.375rem !important;\r\n  border-radius: 1.5rem !important;\r\n}\r\n\r\n.lg-add-plugin-menu {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 2px;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-add-plugin-menu [role='menuitem'] {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  inline-size: 100%;\r\n  block-size: auto;\r\n  min-block-size: 72px;\r\n  white-space: normal;\r\n  box-sizing: border-box;\r\n  padding: 6px 12px;\r\n  border: 0;\r\n  border-radius: 14px;\r\n  background: transparent;\r\n  color: var(--dsw-alias-label-primary);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  line-height: 20px;\r\n  text-align: start;\r\n  cursor: pointer;\r\n}\r\n\r\n.lg-add-plugin-menu [role='menuitem'][data-highlighted],\r\n.lg-add-plugin-menu [role='menuitem']:hover:not(:disabled),\r\n.lg-add-plugin-menu [role='menuitem']:focus-visible:not(:disabled) {\r\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\r\n  outline: none;\r\n}\r\n\r\n.lg-add-plugin-menu [role='menuitem']:disabled {\r\n  opacity: 0.4;\r\n  cursor: not-allowed;\r\n}\r\n\r\n.lg-contributed-action { display: contents; }\r\n.lg-contributed-action > [class*='_itemLabel'] { white-space: normal; min-width: 0; }\r\n\r\n.lg-add-plugin-item-icon {\r\n  display: inline-flex;\r\n  flex: none;\r\n  inline-size: 14px;\r\n  block-size: 14px;\r\n  align-items: center;\r\n  justify-content: center;\r\n  color: var(--dsw-alias-menu-icon, var(--dsw-alias-label-tertiary, #777777));\r\n}\r\n\r\n.lg-add-plugin-item-icon svg {\r\n  inline-size: 14px;\r\n  block-size: 14px;\r\n}\r\n\r\n.lg-add-plugin-item-copy {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 2px;\r\n  min-inline-size: 0;\r\n  white-space: normal;\r\n}\r\n\r\n.lg-add-plugin-item-description {\r\n  color: var(--dsw-alias-label-secondary);\r\n  font-size: 12px;\r\n  line-height: 18px;\r\n}\r\n\r\n.lg-switch-skin-slot {\r\n  position: absolute;\r\n  z-index: 1;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  pointer-events: auto;\r\n}\r\n\r\n.lg-switch-skin-slot > div {\r\n  gap: 0 !important;\r\n}\r\n\r\n.lg-switch-skin-slot [data-slot='switch'] {\r\n  appearance: none;\r\n  margin: 0;\r\n  padding: 0;\r\n  border: 0 !important;\r\n  background: transparent !important;\r\n  box-shadow: none !important;\r\n  color: inherit;\r\n  font: inherit;\r\n  corner-shape: round;\r\n}\r\n\r\n.lg-switch-skin-slot [data-slot='switch'] * {\r\n  corner-shape: round;\r\n}\r\n\r\n.lg-switch-skin-slot label {\r\n  display: none !important;\r\n}\r\n\r\n.lg-settings-select-slot {\r\n  position: absolute;\r\n  z-index: 1;\r\n  pointer-events: auto;\r\n}\r\n\r\n.lg-settings-select {\r\n  inline-size: 100% !important;\r\n  block-size: 100% !important;\r\n  gap: 0 !important;\r\n}\r\n\r\n.lg-settings-select > div:first-child {\r\n  display: none !important;\r\n}\r\n\r\n.lg-settings-select > button {\r\n  inline-size: 100% !important;\r\n  block-size: 100% !important;\r\n  padding-inline: 0.625rem !important;\r\n  gap: 0.375rem !important;\r\n  border-radius: 999px !important;\r\n  font-size: 0.8125rem !important;\r\n  font-weight: 400 !important;\r\n}\r\n\r\n.lg-settings-select-content {\r\n  min-inline-size: min(11.5rem, calc(100vw - 1.5rem));\r\n}\r\n\r\n/* Keep the replacement inside Harness' own footer so its display, clipping\r\n   and drawer transitions apply to the account button, including DevTools resize. */\r\n:has(> button[data-signed-out] + .lg-account-menu-anchor) {\r\n  position: relative;\r\n}\r\nbutton[data-signed-out]:has(+ .lg-account-menu-anchor) {\r\n  opacity: 0 !important;\r\n  pointer-events: none !important;\r\n}\r\n.lg-account-menu-anchor {\r\n  position: absolute;\r\n  inset: 0;\r\n  width: 100%;\r\n  pointer-events: auto;\r\n}\r\nbutton[data-signed-out][data-collapsed='true'] + .lg-account-menu-anchor {\r\n  width: 36px;\r\n}\r\n\r\n.lg-account-menu-trigger {\r\n  inline-size: 100% !important;\r\n  block-size: 100% !important;\r\n  min-inline-size: 0 !important;\r\n  justify-content: flex-start !important;\r\n  gap: 0 !important;\r\n  padding: 0 0.75rem !important;\r\n  font-size: 0.875rem !important;\r\n  font-weight: 400 !important;\r\n  text-align: start;\r\n}\r\n\r\n.lg-account-trigger-content {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n  inline-size: 100%;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-account-menu-trigger-compact {\r\n  justify-content: center !important;\r\n  padding: 0 !important;\r\n}\r\n\r\n.lg-account-menu {\r\n  min-inline-size: 190px;\r\n}\r\n\r\n.lg-preset-menu-anchor {\r\n  position: fixed;\r\n  z-index: 900;\r\n}\r\n\r\n.lg-preset-menu-trigger {\r\n  inline-size: 100% !important;\r\n  block-size: 100% !important;\r\n  min-inline-size: 0 !important;\r\n  justify-content: flex-start !important;\r\n  gap: 0 !important;\r\n  /* Mirror the native chip's geometry (8px padding, 4px gaps, 14px\r\n     chevron) and drop the transparent 1px layout border so the measured\r\n     width is not spent twice. The label can then truncate without pushing\r\n     either icon into the edge of the pill. */\r\n  padding: 0 0.5rem !important;\r\n  border-width: 0 !important;\r\n  font-size: 0.8125rem !important;\r\n  font-weight: 400 !important;\r\n}\r\n\r\n.lg-preset-menu-trigger > span {\r\n  flex: 1 1 0;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-preset-trigger-content {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.25rem;\r\n  min-inline-size: 0;\r\n  inline-size: 100%;\r\n}\r\n\r\n.lg-preset-trigger-content > svg:first-child {\r\n  inline-size: 1rem !important;\r\n  block-size: 1rem !important;\r\n}\r\n\r\n.lg-preset-trigger-content > svg:last-child {\r\n  inline-size: 0.875rem !important;\r\n  block-size: 0.875rem !important;\r\n}\r\n\r\n.lg-preset-trigger-content > span {\r\n  flex: 0 1 auto;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-preset-menu {\r\n  inline-size: min(22rem, calc(100vw - 1.5rem));\r\n  max-block-size: min(32rem, 65dvh);\r\n  overflow-y: auto;\r\n  padding: 4px;\r\n}\r\n\r\n.lg-preset-menu [role='menuitemradio'] {\r\n  block-size: auto !important;\r\n  min-block-size: 2.5rem;\r\n  align-items: flex-start !important;\r\n  padding-block: 0.5rem !important;\r\n  white-space: normal !important;\r\n}\r\n\r\n.lg-preset-item {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.125rem;\r\n  min-inline-size: 0;\r\n  padding-block: 0.25rem;\r\n}\r\n\r\n.lg-preset-item-name {\r\n  font-size: 0.875rem;\r\n  font-weight: 500;\r\n}\r\n\r\n.lg-preset-item-description {\r\n  font-size: 0.75rem;\r\n  line-height: 1.45;\r\n  opacity: 0.68;\r\n  white-space: normal;\r\n}\r\n\r\n.lg-model-seat {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-permission-seat {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-model-trigger,\r\n.lg-permission-trigger {\r\n  block-size: 2rem !important;\r\n  padding-inline: 0.625rem !important;\r\n  gap: 0.375rem !important;\r\n  border-radius: 999px !important;\r\n  font-size: 0.8125rem !important;\r\n  font-weight: 400 !important;\r\n}\r\n\r\n.lg-model-trigger-label {\r\n  max-inline-size: 12rem;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-native-shield {\r\n  display: inline-flex;\r\n  flex: none;\r\n  align-items: center;\r\n}\r\n.lg-permission-trigger .lg-native-shield svg,\r\n.lg-permission-menu [data-glass-item] .lg-native-shield svg {\r\n  inline-size: 16px;\r\n  block-size: 16px;\r\n}\r\n:is(.lg-permission-trigger, .lg-model-trigger) .lg-native-chevron {\r\n  width: 12px;\r\n  height: 12px;\r\n}\r\n:is(.lg-permission-trigger, .lg-model-trigger)[aria-expanded='true'] .lg-native-chevron {\r\n  transform: rotate(180deg);\r\n}\r\n\r\n.lg-permission-trigger-label {\r\n  max-inline-size: 8rem;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-permission-menu {\r\n  inline-size: min(18rem, calc(100vw - 1.5rem));\r\n  max-block-size: min(28rem, 60dvh);\r\n  overflow-y: auto;\r\n  padding: 4px;\r\n  font-size: 0.8125rem;\r\n}\r\n\r\n.lg-permission-menu [role='menuitemradio'] {\r\n  block-size: auto;\r\n  min-block-size: 2.5rem;\r\n  padding-block: 0.45rem;\r\n  white-space: normal;\r\n}\r\n\r\n.lg-permission-option {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.125rem;\r\n  min-inline-size: 0;\r\n  white-space: normal;\r\n}\r\n\r\n.lg-permission-option-description {\r\n  color: var(--dsw-alias-label-tertiary, #777777);\r\n  font-size: 0.75rem;\r\n  font-weight: 400;\r\n  line-height: 1.1rem;\r\n  white-space: normal;\r\n}\r\n\r\n.lg-permission-dialog {\r\n  inline-size: min(30rem, calc(100vw - 2rem));\r\n}\r\n\r\n.lg-signout-dialog {\r\n  inline-size: min(30rem, calc(100vw - 2rem));\r\n}\r\n\r\n.lg-signout-head {\r\n  display: flex;\r\n  flex: none;\r\n  align-items: flex-start;\r\n  justify-content: space-between;\r\n  gap: 1rem;\r\n}\r\n\r\n.lg-signout-close {\r\n  flex: none;\r\n  inline-size: 3rem;\r\n  padding-inline: 0;\r\n  justify-content: center;\r\n}\r\n\r\n.lg-signout-close > svg {\r\n  inline-size: 1rem;\r\n  block-size: 1rem;\r\n}\r\n\r\n.lg-signout-error {\r\n  margin: 0;\r\n  color: var(--dsw-alias-state-error-primary, #b42318);\r\n  font-size: 0.8125rem;\r\n  line-height: 1.25rem;\r\n}\r\n\r\n.lg-model-trigger-effort {\r\n  color: var(--dsw-alias-label-tertiary, #777777);\r\n  font-size: 0.75rem;\r\n}\r\n\r\n.lg-model-menu {\r\n  inline-size: min(17rem, calc(100vw - 1.5rem));\r\n  max-block-size: min(28rem, 60dvh);\r\n  overflow-y: auto;\r\n  padding: 4px;\r\n  font-size: 0.8125rem;\r\n}\r\n\r\n.lg-model-submenu {\r\n  inline-size: min(16rem, calc(100vw - 1.5rem));\r\n  max-block-size: min(22rem, 55dvh);\r\n  overflow-y: auto;\r\n  padding: 4px;\r\n  font-size: 0.8125rem;\r\n}\r\n\r\n.lg-model-menu [data-glass-item],\r\n.lg-model-submenu [data-glass-item],\r\n.lg-permission-menu [data-glass-item] {\r\n  block-size: 2.125rem;\r\n  padding-inline: 0.625rem;\r\n  gap: 0.375rem;\r\n  border-radius: 0.875rem;\r\n  font-size: 0.8125rem;\r\n}\r\n\r\n.lg-model-menu [data-glass-item] svg,\r\n.lg-model-submenu [data-glass-item] svg,\r\n.lg-permission-menu [data-glass-item] svg {\r\n  inline-size: 0.75rem;\r\n  block-size: 0.75rem;\r\n}\r\n\r\n.lg-model-sub-value {\r\n  margin-inline-start: auto;\r\n  max-inline-size: 9rem;\r\n  overflow: hidden;\r\n  color: var(--dsw-alias-label-tertiary, #777777);\r\n  font-size: 0.75rem;\r\n  font-weight: 400;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-model-sub-value + svg {\r\n  margin-inline-start: 0.25rem !important;\r\n}\r\n\r\n.lg-model-error {\r\n  color: var(--dsw-alias-state-error-primary, #b42318) !important;\r\n  padding: 0.5rem 0.875rem;\r\n  font-size: 0.75rem;\r\n  line-height: 1.1rem;\r\n  white-space: normal;\r\n}\r\n\r\n.lg-model-empty {\r\n  padding: 0.625rem 0.875rem;\r\n  color: var(--dsw-alias-label-tertiary, #777777);\r\n  font-size: 0.8125rem;\r\n}\r\n\r\n.lg-model-pane-title {\r\n  padding: 0.5rem 0.875rem 0.25rem;\r\n  color: var(--dsw-alias-label-tertiary, #777777);\r\n  font-size: 0.6875rem;\r\n  font-weight: 500;\r\n  line-height: 1rem;\r\n}\r\n\r\n.lg-model-team-pane {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.35rem;\r\n}\r\n\r\n.lg-model-team-help {\r\n  margin: 0;\r\n  padding: 0.15rem 0.875rem 0.6rem;\r\n  color: var(--dsw-alias-label-tertiary, #777777);\r\n  font-size: 0.75rem;\r\n  line-height: 1.15rem;\r\n  white-space: normal;\r\n}\r\n\r\n/* Compact command menu: same DSH candidate model, rendered as a GlassCard. */\r\n.lg-command-menu-shell {\r\n  position: absolute;\r\n  bottom: calc(100% + 8px);\r\n  left: 0;\r\n  z-index: 100;\r\n  inline-size: 100%;\r\n  max-block-size: min(400px, 55dvh);\r\n  display: flex;\r\n  transform-origin: bottom left;\r\n  animation: lg-command-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\r\n}\r\n\r\n@keyframes lg-command-menu-in {\r\n  from {\r\n    opacity: 0;\r\n    transform: translateY(8px) scale(0.94);\r\n  }\r\n  to {\r\n    opacity: 1;\r\n    transform: none;\r\n  }\r\n}\r\n\r\n@media (prefers-reduced-motion: reduce) {\r\n  .lg-command-menu-shell {\r\n    animation: none;\r\n  }\r\n}\r\n\r\n.lg-command-menu {\r\n  display: flex;\r\n  flex-direction: column;\r\n  inline-size: 100%;\r\n  min-block-size: 0;\r\n  max-block-size: min(400px, 55dvh);\r\n  overflow: hidden;\r\n  padding: 0.375rem;\r\n  border-radius: 1.5rem !important;\r\n  box-sizing: border-box;\r\n  font-size: 0.8125rem;\r\n}\r\n\r\n.lg-command-menu > [data-glass-list] {\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  flex-direction: column;\r\n  min-block-size: 0;\r\n}\r\n\r\n.lg-command-anchor {\r\n  position: absolute;\r\n  top: 0;\r\n  left: 0;\r\n  inline-size: 36px;\r\n  block-size: 36px;\r\n  min-inline-size: 0;\r\n  padding: 0 !important;\r\n  border: 0 !important;\r\n  border-radius: 999px !important;\r\n  pointer-events: none;\r\n}\r\n\r\n/* Session/workspace context menus use the official GlassMenu instead of the\r\n   popup rendered by Harness's own context-menu plugin. */\r\nhtml[data-lg-context-menu] [data-menu-material] {\r\n  visibility: hidden !important;\r\n  pointer-events: none !important;\r\n}\r\n\r\n.lg-context-anchor {\r\n  position: fixed;\r\n  z-index: 1700;\r\n  inline-size: 0;\r\n  block-size: 0;\r\n}\r\n\r\n/* The hidden GlassMenu trigger is only the origin of the glass motion; its\r\n   circular glass body must not stay behind on the page after the menu opens. */\r\n.lg-context-anchor .lg-command-anchor {\r\n  inline-size: 2px !important;\r\n  block-size: 2px !important;\r\n  opacity: 0;\r\n}\r\n\r\n.lg-context-menu,\r\n.lg-context-submenu {\r\n  min-inline-size: 13.5rem;\r\n  max-inline-size: 20rem;\r\n  padding: 4px !important;\r\n}\r\n\r\n.lg-context-menu [role='menuitem'],\r\n.lg-context-submenu [role='menuitem'] {\r\n  block-size: auto !important;\r\n  min-block-size: 0 !important;\r\n  padding: 6px 8px !important;\r\n  font-size: 13px !important;\r\n  line-height: 20px !important;\r\n  gap: 6px !important;\r\n  border-radius: 10px !important;\r\n}\r\n\r\n.lg-context-menu[data-lg-kind='image'] {\r\n  min-inline-size: 10rem;\r\n  max-block-size: min(26rem, 85vh);\r\n  overflow-y: auto;\r\n}\r\n\r\n.lg-context-item-content {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  min-inline-size: 0;\r\n}\r\n\r\n.lg-context-icon {\r\n  display: inline-flex;\r\n  flex: none;\r\n  inline-size: 16px;\r\n  block-size: 16px;\r\n  align-items: center;\r\n  justify-content: center;\r\n}\r\n\r\n.lg-context-icon svg {\r\n  inline-size: 16px;\r\n  block-size: 16px;\r\n}\r\n\r\n.lg-context-icon img {\r\n  display: block;\r\n  inline-size: 14px;\r\n  block-size: 14px;\r\n  border-radius: 3px;\r\n  object-fit: contain;\r\n}\r\n\r\n.lg-context-item-danger {\r\n  color: var(--dsw-alias-error-fill, #d33c36) !important;\r\n}\r\n\r\n.lg-command-viewport {\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  flex-direction: column;\r\n  gap: 0.125rem;\r\n  min-block-size: 0;\r\n  overflow-y: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 0.125rem;\r\n}\r\n\r\n.lg-command-group-title,\r\n.lg-command-section-title {\r\n  padding: 0.5rem 0.625rem 0.25rem;\r\n  color: var(--dsw-alias-label-tertiary, #858585);\r\n  font-size: 0.6875rem;\r\n  font-weight: 500;\r\n  line-height: 1rem;\r\n}\r\n\r\n.lg-command-item {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.625rem;\r\n  inline-size: 100%;\r\n  min-block-size: 2.5rem;\r\n  padding: 0.5rem 0.625rem;\r\n  border: 0;\r\n  border-radius: 0.875rem;\r\n  background: transparent;\r\n  color: var(--dsw-alias-label-primary, #202020);\r\n  font: inherit;\r\n  font-size: 0.8125rem;\r\n  line-height: 1.25rem;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\r\n\r\n.lg-command-item[data-active] {\r\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\r\n}\r\n\r\n.lg-command-item[aria-selected='true'] {\r\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));\r\n}\r\n\r\n.lg-command-item-icon {\r\n  display: inline-flex;\r\n  flex: none;\r\n  align-items: center;\r\n  justify-content: center;\r\n  inline-size: 1.125rem;\r\n  block-size: 1.125rem;\r\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\r\n}\r\n\r\n.lg-command-item-icon svg {\r\n  inline-size: 0.875rem;\r\n  block-size: 0.875rem;\r\n}\r\n\r\n.lg-command-item-name {\r\n  flex: none;\r\n  max-inline-size: 48%;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-command-item-alias {\r\n  flex: none;\r\n  overflow: hidden;\r\n  color: var(--dsw-alias-label-tertiary, #858585);\r\n  font-size: 0.75rem;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-command-item-description {\r\n  flex: 1;\r\n  min-inline-size: 0;\r\n  overflow: hidden;\r\n  color: var(--dsw-alias-label-tertiary, #858585);\r\n  font-size: 0.75rem;\r\n  text-align: right;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.lg-command-drill {\r\n  display: inline-grid;\r\n  flex: none;\r\n  place-items: center;\r\n  inline-size: 1.25rem;\r\n  block-size: 1.25rem;\r\n  margin-inline-start: auto;\r\n  border-radius: 999px;\r\n  color: var(--dsw-alias-label-tertiary, #858585);\r\n}\r\n\r\n.lg-command-item[aria-selected='true'] .lg-command-drill {\r\n  color: var(--dsw-alias-label-primary, #202020);\r\n}\r\n\r\n.lg-command-crumbs {\r\n  display: flex;\r\n  flex: none;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 0.125rem;\r\n  padding: 0.125rem 0.25rem 0.375rem;\r\n  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));\r\n  margin-bottom: 0.125rem;\r\n}\r\n\r\n.lg-command-crumb {\r\n  padding: 0.125rem 0.3125rem;\r\n  border: 0;\r\n  border-radius: 0.5rem;\r\n  background: transparent;\r\n  color: var(--dsw-alias-label-secondary, #5f5f5f);\r\n  font: inherit;\r\n  font-size: 0.75rem;\r\n  cursor: pointer;\r\n}\r\n\r\n.lg-command-crumb:disabled {\r\n  color: var(--dsw-alias-label-primary, #202020);\r\n  cursor: default;\r\n}\r\n\r\n.lg-command-crumb-separator {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  color: var(--dsw-alias-label-tertiary, #858585);\r\n}\r\n\r\n.lg-command-crumb-separator svg,\r\n.lg-command-drill svg {\r\n  inline-size: 0.8125rem;\r\n  block-size: 0.8125rem;\r\n}\r\n\r\n.lg-command-skeleton {\r\n  display: flex;\r\n  align-items: center;\r\n  block-size: 2.375rem;\r\n  padding: 0.5rem 0.625rem;\r\n  box-sizing: border-box;\r\n}\r\n\r\n.lg-command-skeleton span {\r\n  block-size: 1.125rem;\r\n  border-radius: 0.375rem;\r\n  background: var(--dsw-alias-bg-skeleton, rgba(127, 127, 127, 0.16));\r\n  opacity: 0.7;\r\n}\r\n\r\n/* Electron paints the caption buttons outside the DOM snapshot. Expose the\r\n   new title bar at the same time, without cutting the moving wave's own path. */\r\nhtml[data-windows-titlebar]:not([data-fullscreen]) {\r\n  --lg-caption-height: var(--dsh-windows-titlebar-height, var(--dsh-frame-chrome-top, 40px));\r\n}\r\nhtml[data-windows-titlebar][data-sweep]::view-transition-old(root),\r\nhtml[data-windows-titlebar][data-sweep]::view-transition-group(sweep-band),\r\nhtml[data-windows-titlebar] [data-sweep-band] {\r\n  mask-image: linear-gradient(transparent var(--lg-caption-height, 0px), black var(--lg-caption-height, 0px));\r\n}\r\n\r\n[class*='_heroWorkspaceRow']:has(> .lg-workspace-anchor) {\r\n  position: relative;\r\n  column-gap: 6px;\r\n}\r\n[data-lg-workspace-source] { visibility: hidden !important; }\r\n.lg-workspace-anchor { position: absolute; }\r\n.lg-workspace-dropdown { width: min(264px, calc(100vw - 24px)); }\r\n.lg-workspace-anchor .lg-preset-menu-trigger { padding-inline: 6px !important; font-size: 13px !important; }\r\n.lg-workspace-anchor .lg-preset-trigger-content { gap: 3px; }\r\n.lg-workspace-anchor .lg-preset-trigger-content > svg:last-child { inline-size: 12px !important; }\r\n.lg-workspace-search {\r\n  display: flex; align-items: center; gap: 7px; margin: 4px; padding: 8px 12px;\r\n  border-radius: 16px; background: color-mix(in srgb, currentColor 6%, transparent);\r\n  border: 1px solid transparent;\r\n}\r\n.lg-workspace-search:focus-within { border-color: var(--dsh-lg-accent); }\r\n.lg-workspace-search input {\r\n  flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: inherit; font: inherit;\r\n}\r\n/* Inherit Harness's themed scrollbar like the language picker. Chromium's\r\n   scrollbar-width: thin would replace it with the Windows arrow controls. */\r\n.lg-workspace-options {\r\n  overflow-y: auto;\r\n  max-height: min(240px, 38vh);\r\n  overscroll-behavior-y: contain;\r\n}\r\n.lg-workspace-options::-webkit-scrollbar-button { display: none; height: 0; }\r\n.lg-workspace-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\r\n.lg-workspace-options [role='status'] { padding: 12px; opacity: .7; }\r\n\r\n.lg-dropdown-origin {\r\n  position: fixed !important;\r\n  min-width: 0 !important;\r\n  padding: 0 !important;\r\n  opacity: 0;\r\n  pointer-events: none;\r\n}\r\n.lg-action-dropdown {\r\n  min-inline-size: min(210px, calc(100vw - 24px));\r\n  max-inline-size: min(360px, calc(100vw - 24px));\r\n}\r\n.lg-action-dropdown > [data-glass-list] {\r\n  max-block-size: min(70vh, var(--available-height, 70vh));\r\n  overflow-y: auto;\r\n  overscroll-behavior: contain;\r\n}\r\n.lg-dropdown-label { font-size: 12px; opacity: .65; padding: 5px 12px 3px; }\r\n.lg-dropdown-name { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }\r\n.lg-action-dropdown.lg-dense [role='menuitem'] { min-height: 32px; height: auto; font-size: 13px; padding: 6px 10px; }\r\n";
 
 // src/client/surfaces.css
-var surfaces_default = "/*\n * Lightweight glass for Harness' own surfaces. The page background and palette\n * stay stock. Translucent fills, inner rims and soft shadows do the work here;\n * no page-level filter, backdrop-filter or animation is added.\n */\n\n/* Match the Liquid Glass docs' type: Geist for UI, Geist Mono for code. */\nbody {\n  --dsh-font-family-text: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;\n  --dsh-font-family-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;\n  --dsw-alias-button-info-fill: #0064ff !important;\n  --dsw-alias-brand-primary: #0064ff !important;\n}\n\nhtml {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.92);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.48);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.6);\n  --dsh-lg-outline: rgba(24, 44, 82, 0.13);\n  --dsh-lg-shadow: 0 22px 46px -24px rgba(24, 44, 82, 0.3), 0 3px 12px rgba(24, 44, 82, 0.06);\n}\n\nbody[data-ds-dark-theme] {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.22);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.08);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.14);\n  --dsh-lg-outline: rgba(0, 0, 0, 0.5);\n  --dsh-lg-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.75), 0 3px 10px rgba(0, 0, 0, 0.25);\n}\n\n/* Settings is a large, text-heavy floating card. Paint it with CSS only: a\n   GlassLayer behind it snapshots the page, which also contains the dialog and\n   its nested glass controls, so every hover/scroll can feed those captures\n   back into the canvas as a bright smear and an expensive full-panel redraw. */\n[data-shortcut-modal='settings'] {\n  border-radius: 2rem !important;\n  background-color: var(--dsw-alias-bg-layer-2) !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n/* The stock mask dims and backdrop-blurs the whole page, which makes every\n   control behind it re-composite while the pointer moves inside Settings. Keep\n   the click blocker but let the lightweight surfaces behind stay untouched. */\n[role='presentation']:has(> [data-shortcut-modal='settings']) > [aria-hidden='true'] {\n  background: transparent !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n}\n\n:is([data-composer-card], [data-session-panel]) {\n  --dsh-lg-surface-fill: var(--dsw-alias-bg-layer-1);\n  background-color: var(--dsh-lg-surface-fill);\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) var(--dsh-lg-tint-mix, 78%),\n    transparent\n  ) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-composer-card] {\n  --dsh-lg-surface-fill: var(--dsw-specific-input-major);\n}\n\n/* Harness paints a 36px transparent-to-bg-base fade on the composer seat, the\n   layer around the input card. On the light glass composer that reads as an\n   extra slab of colour beneath the card, so the seat stays the page colour. */\n[data-composer-seat] {\n  background: none !important;\n}\n\n/* The sticky seat overlaps the transcript. End the fade at the readings,\n   regardless of draft height, font size or the number of rows in the dock. */\n[data-conversation-content][data-content-phase='active'] [data-composer-seat]:has([data-composer-dock]) {\n  anchor-scope: --lg-dock;\n}\n[data-composer-seat] [data-composer-dock] {\n  anchor-name: --lg-dock;\n}\n[data-conversation-content][data-content-phase='active'] [data-composer-seat]:has([data-composer-dock])::after {\n  content: '';\n  position: absolute;\n  position-anchor: --lg-dock;\n  inset: auto 0 0;\n  top: calc(anchor(top, calc(100% - 36px)) - 64px);\n  z-index: -1;\n  pointer-events: none;\n  background: linear-gradient(to bottom, transparent,\n    color-mix(in srgb, var(--dsw-alias-bg-base) 74%, transparent) 24px,\n    var(--dsw-alias-bg-base) 48px);\n}\n\n/* Only the composer keeps an official GlassCard behind it. Its foreground\n   stays transparent while the glass is active; modals park the glass in\n   ComposerGlassCard and this rule falls back to the lightweight CSS surface. */\n[data-composer-card][data-lg-glass-backed] {\n  position: relative;\n  z-index: 1;\n  corner-shape: round;\n  --dsw-elevation-stroke-color: transparent;\n  background: transparent !important;\n  box-shadow: none !important;\n}\n\n[data-session-panel] {\n  border-radius: 22px !important;\n}\n\n/* Harness menus already have a material child with its own backdrop filter;\n   light that child once and add the glass rim outside it. */\n[data-menu-material] {\n  border-radius: 20px;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-menu-material] > [class*='_material'] {\n  border-radius: inherit;\n  background: var(--dsw-alias-bg-overlay);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-overlay) var(--lg-panel-cover),\n    transparent\n  ) !important;\n  -webkit-backdrop-filter: blur(var(--dsh-lg-blur, 10px)) saturate(135%) !important;\n  backdrop-filter: blur(var(--dsh-lg-blur, 10px)) saturate(135%) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge);\n}\n\n/* Retain the native material until its glass is mounted. */\n[data-menu-material]:has(> [class*='_material'] > .lg-workspace-view-glass) {\n  border-radius: 18px !important;\n  box-shadow: var(--dsh-lg-shadow) !important;\n  background: transparent !important;\n}\n[data-menu-material] > [class*='_material']:has(> .lg-workspace-view-glass) {\n  background: transparent !important;\n  box-shadow: none !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n}\n.lg-workspace-view-glass[data-glass-fit] {\n  overflow: clip;\n}\n\n@keyframes lg-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n/* Harness's non-context menus (permission, selects) carry no phase animation. */\n[data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n  transform-origin: bottom center;\n  animation: lg-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n[data-model-menu][data-menu-material] {\n  border-radius: 22px !important;\n}\n\n@keyframes lg-model-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n[data-model-menu] {\n  transform-origin: bottom right;\n  animation: lg-model-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  [data-model-menu],\n  [data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n    animation: none;\n  }\n}\n\n/* The model/reasoning menu: its rows stay Harness' own controls. */\n[data-model-menu] button {\n  border-radius: 14px;\n}\n\n/* Composer toolbar: rings on every control, translucent fill on soft chips. */\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 62%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']):hover:not(:disabled) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 76%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    0 4px 12px -8px var(--dsh-lg-outline);\n}\n\n[data-composer-card] button[class*='_primary']:not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, 0.55),\n    inset 0 -1px 0 rgba(0, 0, 0, 0.18),\n    0 4px 12px -2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 46%, transparent);\n}\n\n@media (prefers-reduced-transparency: reduce) {\n  html {\n    --dsh-lg-tint-mix: 96% !important;\n  }\n}\n\n/* Keep highlights local. No transform or filter on scrolling or draggable roots. */\nbody {\n  --lg-panel-cover: max(72%, var(--dsh-lg-tint-mix));\n  --lg-pane: var(--dsw-alias-bg-layer-2, #fff);\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 38%), transparent 52%, rgb(130 170 240 / 6%));\n  --lg-bevel: inset 0 1px var(--dsh-lg-rim-hi), inset 0 -1px var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge), 0 0 0 1px var(--dsh-lg-outline);\n  --lg-compact: var(--lg-bevel), 0 3px 8px -5px var(--dsh-lg-outline);\n}\nbody[data-ds-dark-theme] {\n  --lg-pane: var(--dsw-alias-bg-layer-2, #28282b);\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 8%), transparent 55%, rgb(130 170 240 / 4%));\n}\n\n@media (forced-colors: none) {\n  :is([data-search-field], input[data-files-search]:not([data-search-field] *),\n      [data-menu-field]:not([data-search-field] *), [data-session-panel-toggle],\n      [data-dockkit-add-tab], [data-sidebar-opener], [data-sidebar-toggle],\n      [data-sidebar-right-toggle], [data-files-search-toggle],\n      [data-shortcut-modal='settings'] input:is([type='text'], [type='search']):not([data-search-field] *, .lg-ui *)) {\n    border-radius: 14px;\n    background-color: color-mix(in srgb, var(--lg-pane) var(--dsh-lg-tint-mix), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  :is([data-search-field], [data-files-search], [data-menu-field]):focus-within {\n    box-shadow: var(--lg-bevel), 0 0 0 2px color-mix(in srgb, var(--dsh-lg-accent) 56%, transparent);\n  }\n\n  :is([data-dockkit-tab], [data-sidebar-right-tab],\n      [data-shortcut-modal='settings'] [role='tab']):is(:hover, [aria-selected='true'], [aria-current='page'], [aria-current='true']) {\n    border-radius: 12px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  :is([data-dockkit-tab], [data-sidebar-right-tab], [data-shortcut-modal='settings'] [role='tab'])[aria-selected='true'] {\n    background-color: color-mix(in srgb, var(--dsh-lg-accent) 13%, var(--lg-pane));\n    box-shadow: var(--lg-bevel), inset 0 -2px color-mix(in srgb, var(--dsh-lg-accent) 65%, transparent);\n  }\n\n  /* The sidebar rows use transparent inline borders for their hit area.\n     Paint only inside those borders so there is a single selection shape. */\n  [data-sidebar-list-area] [role='treeitem'][aria-selected='true'] {\n    background: linear-gradient(105deg,\n      color-mix(in srgb, var(--dsh-lg-accent) 11%, transparent),\n      color-mix(in srgb, var(--dsh-lg-accent) 6%, transparent)) padding-box;\n    border-radius: 12px;\n    box-shadow: none;\n  }\n  body[data-ds-dark-theme] [data-sidebar-list-area] [role='treeitem'][aria-selected='true'] {\n    background: linear-gradient(105deg,\n      color-mix(in srgb, var(--dsh-lg-accent) 23%, transparent),\n      color-mix(in srgb, var(--dsh-lg-accent) 12%, transparent)) padding-box;\n  }\n  [data-sidebar-list-area] [role='treeitem'][aria-selected='false']:hover {\n    background-color: color-mix(in srgb, currentColor 5%, transparent);\n    border-radius: 12px;\n  }\n  /* The workspace header's 28px search/view/add buttons stay Harness' own flat\n     icons. A glass bevel turns the three of them into empty white boxes on the\n     light sidebar. */\n  :is([data-plugin-toolbar], [data-discover-toolbar]) button:not([data-glass-host], [disabled], [aria-disabled='true'], [role='switch']) {\n    border-radius: 14px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  [data-composer-card] :is([data-composer-chip], [data-composer-quote]):not([data-composer-chip-selected]) {\n    border-radius: 8px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel);\n  }\n\n  :is([data-dockkit-float], [data-quote-popover]) {\n    background-color: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);\n  }\n\n  /* The stats attribute sits on the inner <dl>, not on the floating dialog.\n     Skin the portaled dialog panel itself so the rows stay borderless. */\n  body > div[role='dialog'][style*='position-anchor'] {\n    background-color: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);\n  }\n}\n\n/* The input's shader needs sampling room, but its output and its shadow\n   must stop at the physical card edge, including during a resize. */\n[data-composer-card] > .lg-composer-glass {\n  overflow: clip;\n  overflow-clip-margin: 0;\n  border: none !important;\n  clip-path: inset(0 round var(--dsw-radius-panel, 28px));\n}\n[data-composer-card][data-lg-glass-backed]::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n  box-shadow: 0 4px 14px -7px rgb(15 25 45 / 14%);\n}\n\n/* The conversation background can be a single flat colour. A narrow inner\n   highlight keeps the entire lens visible there without an outer dark band. */\n.lg-composer-glass[data-composer-surface='hybrid']::after {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n  box-shadow:\n    inset 0 0 0 1px rgb(80 106 142 / 13%),\n    inset 0 2px 3px rgb(255 255 255 / 74%),\n    inset 0 -2px 5px rgb(105 139 188 / 8%),\n    inset 0 0 12px rgb(90 119 163 / 8%);\n}\nbody[data-ds-dark-theme] .lg-composer-glass[data-composer-surface='hybrid']::after {\n  box-shadow:\n    inset 0 0 0 1px rgb(222 235 255 / 19%),\n    inset 0 2px 4px rgb(255 255 255 / 12%),\n    inset 0 -2px 5px rgb(166 194 255 / 9%),\n    inset 0 0 14px rgb(196 218 255 / 8%);\n}\n/* Short side reflections stay inside the clipped lens even on a flat backdrop. */\n.lg-composer-glass[data-composer-surface='hybrid']::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n  background:\n    radial-gradient(ellipse 10px 46% at left 43%, rgb(199 222 255 / 21%), transparent),\n    radial-gradient(ellipse 10px 46% at right 57%, rgb(226 238 255 / 20%), transparent);\n}\n/* Match the 32px Card example, leaving all tint and edge light to its shader. */\n[data-composer-card][data-lg-glass-backed]:has(> [data-composer-surface='clear']) {\n  border-radius: 32px;\n}\n[data-composer-card] > .lg-composer-glass[data-composer-surface='clear'] {\n  clip-path: inset(0 round 32px);\n}\n\nhtml[data-dsh-lg-surface='liquid'] body {\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 48%);\n  --lg-panel-cover: max(76%, var(--dsh-lg-tint-mix));\n}\nhtml[data-dsh-lg-surface='frosted'] body {\n  --lg-panel-cover: max(87%, var(--dsh-lg-tint-mix));\n  --lg-sheen: none;\n}\nhtml[data-dsh-lg-surface] [data-glass-popup][data-glass-off] {\n  background: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);\n  -webkit-backdrop-filter: blur(var(--dsh-lg-blur, 10px));\n  backdrop-filter: blur(var(--dsh-lg-blur, 10px));\n}\n\n/* The shader renders beyond the frame for refraction. Its transparent\n   overscan must not increase the editor's scrollable overflow on caret moves. */\n[data-composer-card] button[data-glass-host] {\n  overflow: clip;\n  overflow-clip-margin: 12px;\n}\n";
+var surfaces_default = "/*\n * Lightweight glass for Harness' own surfaces. The page background and palette\n * stay stock. Translucent fills, inner rims and soft shadows do the work here;\n * no page-level filter, backdrop-filter or animation is added.\n */\n\n/* Match the Liquid Glass docs' type: Geist for UI, Geist Mono for code. */\nbody {\n  --dsh-font-family-text: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;\n  --dsh-font-family-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace !important;\n  --dsw-alias-button-info-fill: #0064ff !important;\n  --dsw-alias-brand-primary: #0064ff !important;\n}\n\nhtml {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.92);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.48);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.6);\n  --dsh-lg-outline: rgba(24, 44, 82, 0.13);\n  --dsh-lg-shadow: 0 22px 46px -24px rgba(24, 44, 82, 0.3), 0 3px 12px rgba(24, 44, 82, 0.06);\n}\n\nbody[data-ds-dark-theme] {\n  --dsh-lg-rim-hi: rgba(255, 255, 255, 0.22);\n  --dsh-lg-rim-lo: rgba(255, 255, 255, 0.08);\n  --dsh-lg-edge: rgba(255, 255, 255, 0.14);\n  --dsh-lg-outline: rgba(0, 0, 0, 0.5);\n  --dsh-lg-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.75), 0 3px 10px rgba(0, 0, 0, 0.25);\n}\n\n/* Settings is a large, text-heavy floating card. Paint it with CSS only: a\n   GlassLayer behind it snapshots the page, which also contains the dialog and\n   its nested glass controls, so every hover/scroll can feed those captures\n   back into the canvas as a bright smear and an expensive full-panel redraw. */\n[data-shortcut-modal='settings'] {\n  border-radius: 2rem !important;\n  background-color: var(--dsw-alias-bg-layer-2) !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n/* The stock mask dims and backdrop-blurs the whole page, which makes every\n   control behind it re-composite while the pointer moves inside Settings. Keep\n   the click blocker but let the lightweight surfaces behind stay untouched. */\n[role='presentation']:has(> [data-shortcut-modal='settings']) > [aria-hidden='true'] {\n  background: transparent !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n}\n\n:is([data-composer-card], [data-session-panel]) {\n  --dsh-lg-surface-fill: var(--dsw-alias-bg-layer-1);\n  background-color: var(--dsh-lg-surface-fill);\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) var(--dsh-lg-tint-mix, 78%),\n    transparent\n  ) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-composer-card] {\n  --dsh-lg-surface-fill: var(--dsw-specific-input-major);\n}\n\n/* Harness paints a 36px transparent-to-bg-base fade on the composer seat, the\n   layer around the input card. On the light glass composer that reads as an\n   extra slab of colour beneath the card, so the seat stays the page colour. */\n[data-composer-seat] {\n  background: none !important;\n}\n\n/* The sticky seat overlaps the transcript. End the fade at the readings,\n   regardless of draft height, font size or the number of rows in the dock. */\n[data-conversation-content][data-content-phase='active'] [data-composer-seat]:has([data-composer-dock]) {\n  anchor-scope: --lg-dock;\n}\n[data-composer-seat] [data-composer-dock] {\n  anchor-name: --lg-dock;\n}\n[data-conversation-content][data-content-phase='active'] [data-composer-seat]:has([data-composer-dock])::after {\n  content: '';\n  position: absolute;\n  position-anchor: --lg-dock;\n  inset: auto 0 0;\n  top: calc(anchor(top, calc(100% - 36px)) - 64px);\n  z-index: -1;\n  pointer-events: none;\n  background: linear-gradient(to bottom, transparent,\n    color-mix(in srgb, var(--dsw-alias-bg-base) 74%, transparent) 24px,\n    var(--dsw-alias-bg-base) 48px);\n}\n\n/* Only the composer keeps an official GlassCard behind it. Its foreground\n   stays transparent while the glass is active; modals park the glass in\n   ComposerGlassCard and this rule falls back to the lightweight CSS surface. */\n[data-composer-card][data-lg-glass-backed] {\n  position: relative;\n  z-index: 1;\n  corner-shape: round;\n  --dsw-elevation-stroke-color: transparent;\n  background: transparent !important;\n  box-shadow: none !important;\n}\n\n[data-session-panel] {\n  border-radius: 22px !important;\n}\n\n/* Harness menus already have a material child with its own backdrop filter;\n   light that child once and add the glass rim outside it. */\n[data-menu-material] {\n  border-radius: 20px;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    var(--dsh-lg-shadow) !important;\n}\n\n[data-menu-material] > [class*='_material'] {\n  border-radius: inherit;\n  background: var(--dsw-alias-bg-overlay);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-overlay) var(--lg-panel-cover),\n    transparent\n  ) !important;\n  -webkit-backdrop-filter: blur(var(--dsh-lg-blur, 10px)) saturate(135%) !important;\n  backdrop-filter: blur(var(--dsh-lg-blur, 10px)) saturate(135%) !important;\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge);\n}\n\n@keyframes lg-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n/* Harness's non-context menus (permission, selects) carry no phase animation. */\n[data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n  transform-origin: bottom center;\n  animation: lg-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n[data-model-menu][data-menu-material] {\n  border-radius: 22px !important;\n}\n\n@keyframes lg-model-menu-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px) scale(0.94);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n[data-model-menu] {\n  transform-origin: bottom right;\n  animation: lg-model-menu-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  [data-model-menu],\n  [data-menu-material]:not([data-menu-phase]):not([data-model-menu]) {\n    animation: none;\n  }\n}\n\n/* The model/reasoning menu: its rows stay Harness' own controls. */\n[data-model-menu] button {\n  border-radius: 14px;\n}\n\n/* Composer toolbar: rings on every control, translucent fill on soft chips. */\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 62%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline);\n}\n\n[data-composer-card] :is(button, select):not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger):is([class*='_add'], [class*='_trigger'], [class*='_select']):hover:not(:disabled) {\n  background-color: color-mix(\n    in srgb,\n    var(--dsh-lg-surface-fill) 76%,\n    transparent\n  );\n  box-shadow:\n    inset 0 1px 0 var(--dsh-lg-rim-hi),\n    inset 0 -1px 0 var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge),\n    0 0 0 1px var(--dsh-lg-outline),\n    0 4px 12px -8px var(--dsh-lg-outline);\n}\n\n[data-composer-card] button[class*='_primary']:not([data-composer-overlay] *):not(.lg-glass-skin-button):not(.lg-model-trigger):not(.lg-permission-trigger) {\n  box-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, 0.55),\n    inset 0 -1px 0 rgba(0, 0, 0, 0.18),\n    0 4px 12px -2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 46%, transparent);\n}\n\n@media (prefers-reduced-transparency: reduce) {\n  html {\n    --dsh-lg-tint-mix: 96% !important;\n  }\n}\n\n/* Keep highlights local. No transform or filter on scrolling or draggable roots. */\nbody {\n  --lg-panel-cover: max(72%, var(--dsh-lg-tint-mix));\n  --lg-pane: var(--dsw-alias-bg-layer-2, #fff);\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 38%), transparent 52%, rgb(130 170 240 / 6%));\n  --lg-bevel: inset 0 1px var(--dsh-lg-rim-hi), inset 0 -1px var(--dsh-lg-rim-lo),\n    inset 0 0 0 1px var(--dsh-lg-edge), 0 0 0 1px var(--dsh-lg-outline);\n  --lg-compact: var(--lg-bevel), 0 3px 8px -5px var(--dsh-lg-outline);\n}\nbody[data-ds-dark-theme] {\n  --lg-pane: var(--dsw-alias-bg-layer-2, #28282b);\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 8%), transparent 55%, rgb(130 170 240 / 4%));\n}\n\n@media (forced-colors: none) {\n  :is([data-search-field], input[data-files-search]:not([data-search-field] *),\n      [data-menu-field]:not([data-search-field] *), [data-session-panel-toggle],\n      [data-dockkit-add-tab], [data-sidebar-opener], [data-sidebar-toggle],\n      [data-sidebar-right-toggle], [data-files-search-toggle],\n      [data-shortcut-modal='settings'] input:is([type='text'], [type='search']):not([data-search-field] *, .lg-ui *)) {\n    border-radius: 14px;\n    background-color: color-mix(in srgb, var(--lg-pane) var(--dsh-lg-tint-mix), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  :is([data-search-field], [data-files-search], [data-menu-field]):focus-within {\n    box-shadow: var(--lg-bevel), 0 0 0 2px color-mix(in srgb, var(--dsh-lg-accent) 56%, transparent);\n  }\n\n  :is([data-dockkit-tab], [data-sidebar-right-tab],\n      [data-shortcut-modal='settings'] [role='tab']):is(:hover, [aria-selected='true'], [aria-current='page'], [aria-current='true']) {\n    border-radius: 12px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  :is([data-dockkit-tab], [data-sidebar-right-tab], [data-shortcut-modal='settings'] [role='tab'])[aria-selected='true'] {\n    background-color: color-mix(in srgb, var(--dsh-lg-accent) 13%, var(--lg-pane));\n    box-shadow: var(--lg-bevel), inset 0 -2px color-mix(in srgb, var(--dsh-lg-accent) 65%, transparent);\n  }\n\n  /* The sidebar rows use transparent inline borders for their hit area.\n     Paint only inside those borders so there is a single selection shape. */\n  [data-sidebar-list-area] [role='treeitem'][aria-selected='true'] {\n    background: linear-gradient(105deg,\n      color-mix(in srgb, var(--dsh-lg-accent) 11%, transparent),\n      color-mix(in srgb, var(--dsh-lg-accent) 6%, transparent)) padding-box;\n    border-radius: 12px;\n    box-shadow: none;\n  }\n  body[data-ds-dark-theme] [data-sidebar-list-area] [role='treeitem'][aria-selected='true'] {\n    background: linear-gradient(105deg,\n      color-mix(in srgb, var(--dsh-lg-accent) 23%, transparent),\n      color-mix(in srgb, var(--dsh-lg-accent) 12%, transparent)) padding-box;\n  }\n  [data-sidebar-list-area] [role='treeitem'][aria-selected='false']:hover {\n    background-color: color-mix(in srgb, currentColor 5%, transparent);\n    border-radius: 12px;\n  }\n  /* The workspace header's 28px search/view/add buttons stay Harness' own flat\n     icons. A glass bevel turns the three of them into empty white boxes on the\n     light sidebar. */\n  :is([data-plugin-toolbar], [data-discover-toolbar]) button:not([data-glass-host], [disabled], [aria-disabled='true'], [role='switch']) {\n    border-radius: 14px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-compact);\n  }\n\n  [data-composer-card] :is([data-composer-chip], [data-composer-quote]):not([data-composer-chip-selected]) {\n    border-radius: 8px;\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel);\n  }\n\n  :is([data-dockkit-float], [data-quote-popover]) {\n    background-color: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);\n  }\n\n  /* The stats attribute sits on the inner <dl>, not on the floating dialog.\n     Skin the portaled dialog panel itself so the rows stay borderless. */\n  body > div[role='dialog'][style*='position-anchor'] {\n    background-color: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);\n    background-image: var(--lg-sheen);\n    box-shadow: var(--lg-bevel), var(--dsh-lg-shadow);\n  }\n}\n\n/* The input's shader needs sampling room, but its output and its shadow\n   must stop at the physical card edge, including during a resize. */\n[data-composer-card] > .lg-composer-glass {\n  overflow: clip;\n  overflow-clip-margin: 0;\n  border: none !important;\n  clip-path: inset(0 round var(--dsw-radius-panel, 28px));\n}\n[data-composer-card][data-lg-glass-backed]::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n  box-shadow: 0 4px 14px -7px rgb(15 25 45 / 14%);\n}\n\n/* The conversation background can be a single flat colour. A narrow inner\n   highlight keeps the entire lens visible there without an outer dark band. */\n.lg-composer-glass[data-composer-surface='hybrid']::after {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n  box-shadow:\n    inset 0 0 0 1px rgb(80 106 142 / 13%),\n    inset 0 2px 3px rgb(255 255 255 / 74%),\n    inset 0 -2px 5px rgb(105 139 188 / 8%),\n    inset 0 0 12px rgb(90 119 163 / 8%);\n}\nbody[data-ds-dark-theme] .lg-composer-glass[data-composer-surface='hybrid']::after {\n  box-shadow:\n    inset 0 0 0 1px rgb(222 235 255 / 19%),\n    inset 0 2px 4px rgb(255 255 255 / 12%),\n    inset 0 -2px 5px rgb(166 194 255 / 9%),\n    inset 0 0 14px rgb(196 218 255 / 8%);\n}\n/* Short side reflections stay inside the clipped lens even on a flat backdrop. */\n.lg-composer-glass[data-composer-surface='hybrid']::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n  background:\n    radial-gradient(ellipse 10px 46% at left 43%, rgb(199 222 255 / 21%), transparent),\n    radial-gradient(ellipse 10px 46% at right 57%, rgb(226 238 255 / 20%), transparent);\n}\n/* Match the 32px Card example, leaving all tint and edge light to its shader. */\n[data-composer-card][data-lg-glass-backed]:has(> [data-composer-surface='clear']) {\n  border-radius: 32px;\n}\n[data-composer-card] > .lg-composer-glass[data-composer-surface='clear'] {\n  clip-path: inset(0 round 32px);\n}\n\nhtml[data-dsh-lg-surface='liquid'] body {\n  --lg-sheen: linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 48%);\n  --lg-panel-cover: max(76%, var(--dsh-lg-tint-mix));\n}\nhtml[data-dsh-lg-surface='frosted'] body {\n  --lg-panel-cover: max(87%, var(--dsh-lg-tint-mix));\n  --lg-sheen: none;\n}\nhtml[data-dsh-lg-surface] [data-glass-popup][data-glass-off] {\n  background: color-mix(in srgb, var(--lg-pane) var(--lg-panel-cover), transparent);\n  -webkit-backdrop-filter: blur(var(--dsh-lg-blur, 10px));\n  backdrop-filter: blur(var(--dsh-lg-blur, 10px));\n}\n\n/* The shader renders beyond the frame for refraction. Its transparent\n   overscan must not increase the editor's scrollable overflow on caret moves. */\n[data-composer-card] button[data-glass-host] {\n  overflow: clip;\n  overflow-clip-margin: 12px;\n}\n";
 
 // src/client/index.tsx
-var import_jsx_runtime59 = require("react/jsx-runtime");
+var import_jsx_runtime60 = require("react/jsx-runtime");
 var inject = ["slots", "locale", "theme", "uiWorkspace"];
 var STYLE_ATTRIBUTE = "data-dsh-liquid-glass";
 var installStyles = () => {
@@ -45322,7 +45582,7 @@ function apply(ctx) {
     locale: NS
   }, (props) => {
     const slotProps = props;
-    return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(
       NewSessionButton,
       {
         ...slotProps,
@@ -45338,7 +45598,7 @@ function apply(ctx) {
     order: 60,
     locale: NS,
     label: () => t("title")
-  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(
     StudioHost,
     {
       ...props,
@@ -45353,7 +45613,7 @@ function apply(ctx) {
     order: 50,
     locale: NS,
     label: () => t("trigger")
-  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(
     StudioSettingsSection,
     {
       ...props,
@@ -45368,7 +45628,7 @@ function apply(ctx) {
       name: "shell.overlay",
       id: "liquid-glass-context-menu",
       order: 70
-    }, () => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ContextMenuGlass, { contextMenus })));
+    }, () => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(ContextMenuGlass, { contextMenus })));
   });
   ctx.inject(["slots", "inputTriggers", "sessions"], (scope) => {
     const sessions = scope.get("sessions");
@@ -45401,7 +45661,7 @@ function apply(ctx) {
           }
         };
       }
-    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(SlashMenu, { ...props, t: slashT }) })));
+    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(SlashMenu, { ...props, t: slashT }) })));
   });
   ctx.inject(["slots", "remote.permissionPresets"], (scope) => {
     const permission = scope.get("remote.permissionPresets");
@@ -45413,7 +45673,7 @@ function apply(ctx) {
         sessionId: String(sessionId),
         remote: permission
       })
-    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(PermissionMenu, { ...props }) })));
+    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(PermissionMenu, { ...props }) })));
   });
   ctx.inject(["slots", "modelDirectories"], (scope) => {
     const models = scope.get("modelDirectories");
@@ -45425,7 +45685,7 @@ function apply(ctx) {
         directory: models.directoryFor(String(sessionId)),
         sessionId: String(sessionId)
       })
-    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(ModelMenu, { ...props, setTeamMode }) })));
+    }, (props) => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(LiveGlass, { children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(ModelMenu, { ...props, setTeamMode }) })));
   });
 }
 

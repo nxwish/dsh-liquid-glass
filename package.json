@@ -1,6 +1,6 @@
 {
   "name": "@local/liquid-glass",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Liquid Glass UI adaptation for DeepSeek Harness, built with bilalgursen/liquid-glass.",
