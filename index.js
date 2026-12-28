@@ -1,9 +1,9 @@
 /**
- * Host half of the Liquid Glass bundle.
+ * Host half of the theme switcher bundle.
  *
- * The whole skin is a browser stylesheet, so this half only has to exist: the
- * `dsh.client` manifest section makes the Loader mount `./client.js` into the
- * page, and the client half installs the stylesheet there. No Host service,
- * tool, or config is involved.
+ * The whole capability lives in the browser: the Client half registers a
+ * `settings.section` page and stacks a token-override layer on the live theme
+ * service. No Host service, config, or storage is needed, so this row stays an
+ * empty loader entry that keeps the bundle activatable.
  */
 export function apply() {}
